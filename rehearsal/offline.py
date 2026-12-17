@@ -1,4 +1,4 @@
-"""Exercise Red-01 packet, wire limits and report checks entirely in memory.
+"""Exercise Red pilot packets, wire limits and report checks entirely in memory.
 
 The dialogue, token count and finding are fixtures. No PR code, OCR binary,
 model or network runs here. Byte counts describe this dialogue only. Nothing
@@ -9,11 +9,12 @@ import json
 from scripts import bounded_api as api, lens_event, ocr_lens as lens
 
 
-_NAMES = {"item0_model.py": "pilot/red-01/model.py",
-          "item1_test_model.py": "pilot/red-01/test_model.py"}
 _BASE, _HEAD = "simulation-base", "simulation-head"
 FINDING = ("Simulated risk for triage: a discount above avoided cash costs "
            "can reduce cash contribution even when owner hours are freed.")
+BATH_FINDING = ("Simulated risk for triage: shared bath sessions may touch only "
+                "with a zero buffer. Check a one-minute overlap, a zero-length "
+                "interval and a reversed interval.")
 
 
 class _Counter:
@@ -25,7 +26,7 @@ class _Counter:
 
     def account(self, raw):
         try:
-            api.Gate.reserve(self, raw)
+            return len(api.Gate.reserve(self, raw))
         except api.Limit:
             if self.calls >= api.MAX_CALLS:
                 reason = "calls"
@@ -49,17 +50,17 @@ def _encode(data):
     return json.dumps(data, ensure_ascii=False, separators=(",", ":")).encode()
 
 
-def _group(packet, name):
-    source = {"role": "user", "content": name + "\n" + packet[_NAMES[name]]}
+def _group(packet, names, name):
+    source = {"role": "user", "content": name + "\n" + packet[names[name]]}
     request = {"model": api.MODEL, "max_completion_tokens": 2048}
     for phase in ("PLAN", "MAIN"):
         messages = [{"role": "system", "content": phase + " " + name}, source]
         yield _encode({**request, "messages": messages})
-    read = {"name": "file_read_diff", "arguments": json.dumps({"path_array": list(_NAMES)})}
+    read = {"name": "file_read_diff", "arguments": json.dumps({"path_array": list(names)})}
     messages.append({"role": "assistant", "tool_calls": [
         {"id": "read", "type": "function", "function": read}]})
     messages.append({"role": "tool", "tool_call_id": "read", "content": "\n".join(
-        alias + "\n" + packet[path] for alias, path in _NAMES.items())})
+        alias + "\n" + packet[path] for alias, path in names.items())})
     yield _encode({**request, "messages": messages})
 
 
@@ -87,8 +88,8 @@ def _probe(counter, scenario):
     raise RuntimeError("expected limit was not enforced")
 
 
-def _report(completed, scenario):
-    selected = [{"path": name} for name in _NAMES]
+def _report(names, completed, finding, scenario):
+    selected = [{"path": name} for name in names]
     if scenario == "missing":
         selected.pop()
         completed.pop()
@@ -98,7 +99,7 @@ def _report(completed, scenario):
         "status": "complete", "llm": {"model": api.MODEL}, "tool_calls": {"failure": 0},
         "summary": {"files_reviewed": len(completed), "comments": 1,
                     "total_tokens": lens.BUDGET + 1 if scenario == "budget" else 1250},
-        "comments": [{"path": "item0_model.py", "content": FINDING, "category": "correctness",
+        "comments": [{"path": "item0_model.py", "content": finding, "category": "correctness",
                       "severity": "warning", "start_line": 0, "end_line": 0}],
         "manifest": {
             "schema_version": "ocr.run-manifest/v1", "operation": "review",
@@ -112,9 +113,10 @@ def _report(completed, scenario):
     }
 
 
-def run(packet, *, scenario="normal"):
-    """Return only aggregate simulated metrics. Invalid or partial runs raise."""
-    if (type(packet) is not dict or set(packet) != set(_NAMES.values())
+def _run(packet, pilot, finding, scenario):
+    names = {"item0_model.py": f"pilot/{pilot}/model.py",
+             "item1_test_model.py": f"pilot/{pilot}/test_model.py"}
+    if (type(packet) is not dict or set(packet) != set(names.values())
             or any(type(text) is not str for text in packet.values())):
         raise ValueError("invalid packet")
     lens_event.validate(packet)
@@ -124,10 +126,25 @@ def run(packet, *, scenario="normal"):
     if scenario not in ("normal", "missing", "incomplete", "budget"):
         raise ValueError("unknown scenario")
     completed = []
-    for name in _NAMES:
-        for raw in _group(packet, name):
-            counter.account(raw)
+    sizes = []
+    for name in names:
+        for raw in _group(packet, names, name):
+            sizes.append(counter.account(raw))
         completed.append({"path": name})
-    report = lens._result(_report(completed, scenario), _NAMES, _BASE, _HEAD)
-    return {"files": report["files"], "requests": counter.calls, "bytes": counter.size,
-            "simulated": True, "findings": len(report["comments"])}
+    data = _report(names, completed, finding, scenario)
+    report = lens._result(data, names, _BASE, _HEAD)
+    metrics = {"files": report["files"], "requests": counter.calls, "bytes": counter.size,
+               "simulated": True, "findings": len(report["comments"])}
+    return metrics, sizes
+
+
+def run(packet, *, scenario="normal"):
+    """Return only aggregate Red-01 metrics. Invalid or partial runs raise."""
+    metrics, _ = _run(packet, "red-01", FINDING, scenario)
+    return metrics
+
+
+def run_bath(packet):
+    """Simulate Red-02 and include converted request sizes and unused input bytes."""
+    metrics, sizes = _run(packet, "red-02", BATH_FINDING, "normal")
+    return {**metrics, "sizes": sizes, "remaining": api.TOTAL_INPUT - metrics["bytes"]}

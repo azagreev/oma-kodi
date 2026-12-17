@@ -1,0 +1,117 @@
+name: SIM2 gate
+run-name: SIM2 gate ${{ github.sha }}
+on:
+  push:
+    branches: [main, 'codex/sim-red-02-*']
+permissions:
+  contents: read
+  actions: read
+  pull-requests: read
+concurrency:
+  group: sim2-gate-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  verify:
+    name: sim2-verify
+    if: github.repository == 'azagreev/oma-kodi' && github.event.sender.id == 146592328 && !github.event.deleted && (github.ref == 'refs/heads/main' || startsWith(github.event.head_commit.message, 'sim2-'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    outputs:
+      base: ${{ steps.version.outputs.base }}
+    steps:
+      - name: Require first attempt
+        run: test "$GITHUB_RUN_ATTEMPT" = 1
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: main
+          persist-credentials: false
+      - id: version
+        run: echo "base=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - name: Verify the trusted inventory and profiles
+        run: python3 -B scripts/cloud_check.py
+      - name: Preflight the pinned offline runner on main
+        if: github.ref == 'refs/heads/main'
+        run: python3 -B -m rehearsal.bath --smoke
+  ux:
+    name: sim2-ux
+    if: github.repository == 'azagreev/oma-kodi' && github.event.sender.id == 146592328 && !github.event.deleted && github.ref != 'refs/heads/main' && startsWith(github.event.head_commit.message, 'sim2-')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    timeout-minutes: 6
+    outputs:
+      base: ${{ steps.version.outputs.base }}
+    steps:
+      - name: Require first attempt
+        run: test "$GITHUB_RUN_ATTEMPT" = 1
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: main
+          persist-credentials: false
+      - id: version
+        run: echo "base=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - run: python3 -B ux/check.py --source
+  profiles:
+    name: sim2-profiles
+    if: github.repository == 'azagreev/oma-kodi' && github.event.sender.id == 146592328 && !github.event.deleted && github.ref != 'refs/heads/main' && startsWith(github.event.head_commit.message, 'sim2-')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    timeout-minutes: 6
+    outputs:
+      base: ${{ steps.version.outputs.base }}
+    steps:
+      - name: Require first attempt
+        run: test "$GITHUB_RUN_ATTEMPT" = 1
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: main
+          persist-credentials: false
+      - id: version
+        run: echo "base=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Run legitAgent on synthetic fixtures
+        run: |
+          npm ci --prefix compliance --ignore-scripts --no-audit --no-fund --no-update-notifier
+          python3 -B -m unittest discover -s compliance
+          python3 -B - <<'PY'
+          from compliance import scan
+          expected = {
+              "fixtures/notice": {},
+              "fixtures/empty": {"PDN.POLICY.NO_LINK":1},
+              "fixtures/form": {"PDN.FORM.NO_CONSENT":1,"PDN.ORG.RKN_NOTICE":1,"PDN.POLICY.NO_LINK":1},
+          }
+          for scope in scan.SCOPES:
+              report = scan.scan(scan.ROOT / scope, scan.ROOT / "compliance/node_modules")
+              print("legitAgent", scope, report)
+              scan.require(report["files"] == 1 and report["rules"] == expected[scope])
+          print("Expected synthetic findings confirmed. No approval for publication.")
+          PY
+  finish:
+    name: sim2-finish
+    needs: [verify, ux, profiles]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Require identical versions and first attempt
+        env:
+          CHECKS: ${{ needs.verify.outputs.base }}
+          UX: ${{ needs.ux.outputs.base }}
+          PROFILES: ${{ needs.profiles.outputs.base }}
+        run: |
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          test "$(git rev-parse HEAD)" = "$CHECKS"
+          test "$UX" = "$CHECKS"
+          test "$PROFILES" = "$CHECKS"
+      - name: Bind the command to the verified run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -B -m rehearsal.bath

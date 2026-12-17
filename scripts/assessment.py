@@ -32,6 +32,9 @@ MAP = {
     "editorial": (".agents/skills/humanizer-ru/SKILL.md", "text"),
     "product": ("pipeline/profiles.md", "product"),
     "simulation": ("rehearsal/transport.py", "Dot SIM"),
+    "simulation_red02": ("rehearsal/bath.py", "Dot SIM2"),
+    "simulation_gate": (".github/workflows/sim2-gate.yml", "GitHub Actions"),
+    "simulation_review": (".github/workflows/sim2-review.yml", "GitHub Actions"),
     "independent": ("AGENTS.md", "reviewer"),
 }
 GOALS = {"local", "diagnosis", "interface"}
