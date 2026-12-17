@@ -31,6 +31,7 @@ MAP = {
     "ocr": (".github/workflows/second-review.yml", "Red review"),
     "editorial": (".agents/skills/humanizer-ru/SKILL.md", "text"),
     "product": ("pipeline/profiles.md", "product"),
+    "simulation": ("rehearsal/transport.py", "Dot SIM"),
     "independent": ("AGENTS.md", "reviewer"),
 }
 GOALS = {"local", "diagnosis", "interface"}
