@@ -107,6 +107,9 @@ class Transport(unittest.TestCase):
             self.assertEqual(self.git("rev-list", "--count", self.base + ".." + last), "3")
             with self.assertRaises(ValueError):
                 s.advance(last, accept)
+            (s.folder / "accept.reserved").unlink()
+            with self.assertRaisesRegex(ValueError, "reservation differs"):
+                s.verify()
         self.assertEqual(len(self.git("ls-remote", "--refs", "origin").splitlines()), 3)
 
     def test_scope_and_head(self):

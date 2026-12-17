@@ -140,7 +140,6 @@ class Session:
         require(sorted(g["head_sha"] for g in gates) == sorted(s for s, _ in state["chain"])
                 and all(g["status"] == "completed" and g["run_attempt"] == 1 and g["conclusion"] == "success" for g in gates),
                 "missing, ambiguous or unsuccessful gate")
-
         return {g["head_sha"]: g["id"] for g in gates}
 
     def check_reservations(self, state):
@@ -156,6 +155,7 @@ class Session:
         """Check all four first attempts and the private report, without submitting."""
         state = self.status()
         ids = self.check_gates(state)
+        self.check_reservations(state)
         record = relay.parse(state["chain"], self.branch)
         require(record["phase"] == "accept", "not at final gate")
         self.verify_evidence(record, ids)
