@@ -21,7 +21,8 @@ else:
     from bounded_api import MODEL, proxy
 
 
-BUDGET = 30000
+# Native group reservation and final acceptance ceiling. HTTP caps apply independently.
+BUDGET = 100000
 VERSIONS = ("1.14.5", "v1.14.5")
 
 

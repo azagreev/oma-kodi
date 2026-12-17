@@ -176,8 +176,12 @@ def main():
     key = match[1]
     journal = f"pipeline/{key}.json"
     allowed = {journal, "manifest.sha256", f"pilot/{key}/model.py", f"pilot/{key}/test_model.py"}
-    base, head = pr["base"]["sha"], pr["head"]["sha"]
+    base, head = os.environ["TRUSTED_BASE"], pr["head"]["sha"]
     require(all(re.fullmatch("[0-9a-f]{40}", s) for s in (base,head)))
+    # Use the same base as the trusted script, including for the journal.
+    require(git("rev-list", "--parents", "-n", "1", "HEAD").decode().split() ==
+            [os.environ["GITHUB_SHA"], base, head])
+    require(git("rev-parse", "--verify", "refs/remotes/origin/main").decode().strip() == base)
     def load(sha):
         return json.loads(git("show", sha+":"+journal))
     no_force_push(event["number"])

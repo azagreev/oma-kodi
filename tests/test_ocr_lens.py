@@ -72,7 +72,7 @@ class OCRLensTests(unittest.TestCase):
             self.assertEqual(sorted(path.name for path in cwd.iterdir()), self.names)
             self.assertEqual((cwd / self.names[2]).read_bytes(), b"# proposal\n# risks")
             for flag, value in (("--from", "a"), ("--to", "b"), ("--audience", "agent"),
-                                ("--format", "json"), ("--concurrency", "1"), ("--max-tokens-budget", "30000")):
+                                ("--format", "json"), ("--concurrency", "1"), ("--max-tokens-budget", "100000")):
                 self.assertEqual(args[args.index(flag) + 1], value)
             if live:
                 self.live_calls += 1
@@ -133,7 +133,9 @@ class OCRLensTests(unittest.TestCase):
                 self.review()
         self.code = 0
         self.coverage["failed"] = []
-        self.report["summary"]["total_tokens"] = 30001
+        self.report["summary"]["total_tokens"] = 100000
+        lens._check_budget(self.report)
+        self.report["summary"]["total_tokens"] = 100001
         with self.assertRaisesRegex(lens.ReviewError, "^budget$"):
             self.review()
 

@@ -32,10 +32,20 @@ jobs:
         if: github.event_name == 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
-          BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
-          set -eo pipefail
-          git show "$BASE:scripts/check_pr.py" | python3 -I -B -
+          set -euo pipefail
+          # A draft can retain its original base.sha after main advances.
+          # Never load the verifier from the draft or its synthetic merge tree.
+          parents=$(git rev-list --parents -n 1 HEAD)
+          read -r merge trusted head extra <<< "$parents"
+          main=$(git rev-parse --verify refs/remotes/origin/main)
+          if [[ -n "$extra" || "$merge" != "$GITHUB_SHA" || "$trusted" != "$main" || "$head" != "$PR_HEAD" || -z "$head" ]]; then
+            echo "::error::Unexpected test merge parents or stale base. Review the current draft and main."
+            exit 1
+          fi
+          echo "Verified merge=$merge trusted_base=$trusted draft_head=$head"
+          git show "$trusted:scripts/check_pr.py" | TRUSTED_BASE="$trusted" python3 -I -B -
       - name: Verify the synthetic pilot
         run: python3 -B scripts/cloud_check.py
   profiles:
