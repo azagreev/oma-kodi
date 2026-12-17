@@ -1,4 +1,5 @@
 """Build a narrow synthetic packet from GitHub data, never from an executed PR."""
+import ast
 import base64
 import hashlib
 import html
@@ -40,15 +41,98 @@ def retrieve(path, rev):
     return base64.b64decode(result["content"]).decode("utf-8")
 
 
+# Red-01 amounts reviewed as whole expressions, never as fragments of a phone.
+# Only the AST positions below can classify a match as synthetic Python.
+CASES = {
+    "(12000, 9600, 4)", "(10800, 9600, 2)", "(18000, 18000)",
+    "(15000, 11400)", "(16000, 14800)", "(11400, 11400, 0)",
+    "(999, 1, 15001, 13801)", "(1000, 0, 15000, 13800)",
+    "(1001, -1, 14999, 13799)",
+}
+CASE_NAME = "test_alternative_keeps_three_stays_and_frees_all_owner_hours"
+PAYLOAD_RULE = re.compile(
+    r"(?i)https?://|(?:\+7|тел\.|адрес|улиц[аы]|паспорт|СНИЛС|контакт гостя|@gmail)|"
+    r"(?<!\w)(?:ghp_|github_pat_|sk-[A-Za-z0-9]|AKIA|-----BEGIN)|"
+    r"password|api[_-]?key|secret|bearer|private_key|auth_token")
+SHAPES = {
+    "contact": re.compile(r"@[\w.-]+"),
+    "token": re.compile(r"(?<!\w)[A-Za-z0-9+/=_-]{50,}", re.I),
+    # Look ahead at every digit, even where an earlier match ends inside a number.
+    "digits": re.compile(r"(?=((?:\d\D{0,3}){9}\d))"),
+}
+
+
+def reviewed_spans(name, text):
+    spans = {key: set() for key in SHAPES}
+    if not name.startswith("pilot/"):
+        return spans
+    tree = ast.parse(text)
+    if not name.startswith("pilot/red-01/") or not text.isascii() or re.search(r"\r(?!\n)", text):
+        return spans
+    starts = [0] + [m.end() for m in re.finditer("\n", text)]
+    tests = name.endswith("/test_model.py")
+
+    def visit(node):
+        # A Python expression embedded in a string is still untrusted text.
+        if isinstance(node, ast.JoinedStr) or type(node).__name__ == "TemplateStr":
+            return
+        if isinstance(node, ast.ClassDef) and not tests:
+            for dec in node.decorator_list:
+                pos = starts[dec.lineno - 1] + dec.col_offset - 1
+                if pos == starts[dec.lineno - 1] and text.startswith("@dataclass(frozen=True)\n", pos):
+                    spans["contact"].add((pos, pos + len("@dataclass")))
+        if isinstance(node, ast.FunctionDef) and tests and node.name == CASE_NAME:
+            pos = starts[node.lineno - 1] + node.col_offset
+            if text.startswith(f"def {CASE_NAME}(self):", pos):
+                spans["token"].add((pos + 4, pos + 4 + len(CASE_NAME)))
+        if isinstance(node, ast.Tuple) and node.lineno == node.end_lineno:
+            off = starts[node.lineno - 1]
+            left, right = off + node.col_offset, off + node.end_col_offset
+            allowed = CASES if tests else {"(1500, 500, 2, 600)"}
+            if text[left:right] in allowed:
+                spans["digits"].add((left + 1, right - 1))
+        if (tests and isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
+                and node.func.id == "contribution" and len(node.args) in (3, 4)):
+            first, last = node.args[0], node.args[-1]
+            left = starts[first.lineno - 1] + first.col_offset
+            right = starts[last.end_lineno - 1] + last.end_col_offset
+            if text[left:right] in ("15000, 3000, 4", "15000, 3000, 4, 600"):
+                spans["digits"].add((left, right))
+        for child in ast.iter_child_nodes(node):
+            visit(child)
+
+    visit(tree)
+    return spans
+
+
 def validate(packet):
-    require(0 < len(packet) <= 2 and sum(len(s.encode()) for s in packet.values())<=26000)
+    allowed = [{"plan.md"}, {"scripts/run_pilot.py"}]
+    allowed.extend({f"pilot/{key}/{n}" for n in FILES} for key in ("red-01", "red-02"))
+    require(set(packet) in allowed and sum(len(s.encode()) for s in packet.values()) <= 26000)
     for name, value in packet.items():
-        require(re.fullmatch(r"(?:pilot/red-0[12]/(?:test_)?model\.py|plan\.md|scripts/run_pilot\.py)",name))
-        require(value.isprintable() or all(c.isprintable() or c in "\r\t\n" for c in value))
-        require(not re.search(r"(?i)https?://|[@][\w.-]+|(?:\d\D{0,3}){9}\d|"
-                              r"(?:\+7|тел\.|адрес|улиц[аы]|паспорт|СНИЛС|контакт гостя|@gmail)|"
-                              r"(?<!\w)(?:ghp_|github_pat_|sk-[A-Za-z0-9]|AKIA|-----BEGIN|[A-Za-z0-9+/=_-]{50,})|"
-                              r"(?i:password|api[_-]?key|secret|bearer|private_key|auth_token)", value))
+        require(value.strip() and all(c.isprintable() or c in "\r\t\n" for c in value))
+        require(not PAYLOAD_RULE.search(value))
+        try:
+            spans = reviewed_spans(name, value)
+        except (SyntaxError, ValueError, RecursionError, OverflowError):
+            raise ValueError("unapproved syntax") from None
+        for kind, rule in SHAPES.items():
+            for match in rule.finditer(value):
+                start, end = match.span(1 if kind == "digits" else 0)
+                require(any(left <= start and end <= right for left, right in spans[kind]))
+
+
+def preflight(key):
+    """Run on a prepared working copy, with no network or credentials."""
+    require(key in ("red-01", "red-02"))
+    root = Path.cwd()
+    packet = {}
+    for filename in FILES:
+        path = root / "pilot" / key / filename
+        require(path.resolve(strict=True) == path and path.is_file() and path.stat().st_size <= 26000)
+        packet[path.relative_to(root).as_posix()] = path.read_bytes().decode("utf-8")
+    validate(packet)
+    print("Packet format checked. Separate privacy review and approval still required.")
 
 
 def approved(pr, key, head, digest):
@@ -127,7 +211,15 @@ def prepare():
 
 
 def review():
-    packet=json.loads((BUILD/"candidate.json").read_bytes())["packet"]
+    meta = json.loads((BUILD/"candidate.json").read_bytes())
+    packet = meta["packet"]
+    if meta["pr"] is None:
+        require(set(packet) == {"scripts/run_pilot.py"})
+    elif meta["kind"] == "submit":
+        key = meta["key"]
+        require(key in ("red-01", "red-02") and set(packet) == {f"pilot/{key}/{n}" for n in FILES})
+    else:
+        require(meta["kind"] == "analysis" and set(packet) == {"plan.md"})
     validate(packet)
     work=BUILD.resolve()/"work"
     work.mkdir()
@@ -199,6 +291,9 @@ def publish():
 
 if __name__=="__main__":
     try:
+        if sys.argv[1:2] == ["preflight"] and len(sys.argv) == 3:
+            preflight(sys.argv[2])
+            sys.exit(0)
         require(os.environ.get("GITHUB_REPOSITORY")==REPO and os.environ.get("GITHUB_REF")=="refs/heads/main")
         {"prepare":prepare,"review":review,"publish":publish}[sys.argv[1]]()
     except ReviewError as exc:

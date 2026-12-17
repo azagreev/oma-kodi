@@ -79,6 +79,22 @@ class EventTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             lens.prepare()
 
+    def test_review_rechecks_role_before_provider(self):
+        meta = {"pr": 8, "kind": "submit", "key": "red-01"}
+        pair = {f"pilot/red-01/{n}": "x = 0" for n in lens.FILES}
+        with patch.object(lens, "run_review") as provider:
+            for packet in ({"plan.md": "plan"}, {"scripts/run_pilot.py": "pass"},
+                           {p.replace("01", "02"): v for p, v in pair.items()},
+                           {**pair, "pilot/red-01/model.py": "# @name"}):
+                (self.work/"candidate.json").write_text(json.dumps({**meta, "packet":packet}))
+                with self.assertRaises(ValueError):
+                    lens.review()
+            provider.assert_not_called()
+            provider.return_value = {"files":sorted(pair), "comments":[]}
+            (self.work/"candidate.json").write_text(json.dumps({**meta, "packet":pair}))
+            lens.review()
+            self.assertEqual(provider.call_args.args[0], pair)
+
     def test_analysis_approval_pagination_and_duplicate(self):
         other = {"user":{"id":1},"body":self.marker()["body"]}
         self.pages = [[other]*100, [self.marker()]]
