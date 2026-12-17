@@ -48,12 +48,41 @@ jobs:
           git show "$trusted:scripts/check_pr.py" | TRUSTED_BASE="$trusted" python3 -I -B -
       - name: Verify the synthetic pilot
         run: python3 -B scripts/cloud_check.py
+  ux-source:
+    if: >-
+      github.repository == 'azagreev/oma-kodi' &&
+      ((github.event_name != 'pull_request' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository &&
+      (github.head_ref == 'codex/red-01' || github.head_ref == 'codex/red-02' || github.head_ref == 'codex/process-01')))
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Verify the pinned UX catalog
+        run: python3 -B ux/check.py --source
+  process:
+    if: >-
+      github.repository == 'azagreev/oma-kodi' && github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'codex/process-01'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - run: python3 -B scripts/cloud_check.py
   profiles:
     if: >-
       github.repository == 'azagreev/oma-kodi' &&
       ((github.event_name != 'pull_request' && github.ref == 'refs/heads/main') ||
       (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository &&
-      (github.head_ref == 'codex/red-01' || github.head_ref == 'codex/red-02')))
+      (github.head_ref == 'codex/red-01' || github.head_ref == 'codex/red-02' || github.head_ref == 'codex/process-01')))
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -66,9 +95,8 @@ jobs:
         with:
           node-version: '24'
           package-manager-cache: false
-      - name: Check UX source and scan training fixtures with legitAgent
+      - name: Scan training fixtures with legitAgent
         run: |
-          python3 -B ux/check.py --source
           npm ci --prefix compliance --ignore-scripts --no-audit --no-fund --no-update-notifier
           python3 -B -m unittest discover -s compliance
           result=0
