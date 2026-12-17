@@ -1,0 +1,52 @@
+<section class="section bk-area" id="request">
+<div class="wrap">
+<div class="bk-tag">08 &nbsp; / &nbsp; Бронирование</div>
+<h2>Даты и цены</h2>
+<p>Дом целиком для 1–{{maxGuests}} гостей, от одной ночи. Цены и занятость показаны для примера.</p>
+<div class="bk-layout">
+<div>
+<div class="bk-panel">
+<div class="bk-row"><button id="bk-flex" class="bk-link">Пока без точных дат</button><button class="bk-link" id="bk-reset">Сбросить даты</button></div>
+<div id="bk-period"></div>
+<div id="bk-calendar">
+<div class="bk-row"><button class="bk-round" id="bk-prev" aria-label="Предыдущий месяц">←</button><h3 id="bk-month" aria-live="polite"></h3><button class="bk-round" id="bk-next" aria-label="Следующий месяц">→</button></div>
+<p id="bk-guide" aria-live="polite"></p>
+<div id="bk-grid"></div>
+<small>Указана цена за ночь в рублях. Прочерк означает занятую ночь. В зачёркнутые дни заехать нельзя. Утром первого занятого дня можно выехать.</small>
+</div>
+<div class="bk-guests"></div>
+</div>
+<div class="bk-fields">
+<h3>Как с вами связаться?</h3>
+<small>Для примера используйте вымышленные данные.</small>
+<label>Имя<input id="bk-name" autocomplete="off" placeholder="Например, Анна"></label>
+<label>Телефон или почта<input id="bk-contact" autocomplete="off" placeholder="anna@example.com"></label>
+<label>Что учесть в поездке?<textarea rows="3" id="bk-note" placeholder="Пожелания к отдыху, дорога, время приезда"></textarea></label>
+<label id="bk-plan"><input type="checkbox" checked> Добавить пожелания к путеводителю<small></small></label>
+</div>
+</div>
+<div class="bk-panel bk-summary">
+<h3>Ваша поездка</h3>
+<p id="bk-when"></p>
+<div class="bk-options"></div>
+<div class="bk-total" aria-live="polite"></div>
+<small>Аванс до 5 000 ₽ в счёт проживания. По проекту условий при отмене гостем аванс остаётся у хозяев. Условие ещё обсуждается.</small>
+<button class="bk-primary" id="bk-draft">Составить запрос</button>
+<button class="bk-link" id="bk-pay" hidden>Пример оплаты аванса</button>
+<small>Хозяева подтвердят даты и стоимость отдельно. Здесь ничего не отправляется и не списывается.</small>
+</div>
+</div>
+<dialog id="bk-modal" aria-labelledby="bk-title">
+<button class="bk-round" id="bk-close" aria-label="Закрыть">×</button>
+<h3 id="bk-title"></h3>
+<div id="bk-preview"></div>
+<div id="bk-payment">
+<div class="bk-row"><button class="bk-link" id="bk-card">Карта</button><button class="bk-link" id="bk-sbp">СБП</button></div>
+<div id="bk-example"></div>
+<p>Получатель — [имя владельца]<br>ИНН — [номер] · Счёт — [номер]</p>
+<small>Демонстрация без списания денег и создания брони.</small>
+</div>
+<button class="bk-primary" id="bk-edit">Вернуться к расчёту</button>
+</dialog>
+</div>
+</section>

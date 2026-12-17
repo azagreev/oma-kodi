@@ -1,0 +1,15 @@
+# Python 3.12.10 on Windows. Base dependencies for scripts/build.py
+reportlab==5.1.3
+pillow==13.0.0
+charset-normalizer==3.5.3
+pypdf==7.3.1
+PyMuPDF==1.27.2.3
+
+# Optional font generation and source photo retrieval
+fonttools==4.69.1
+requests==2.33.1
+
+# Indirect dependencies from the verified clean environment
+certifi==2026.11.20
+idna==3.22
+urllib3==2.8.0

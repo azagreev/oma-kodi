@@ -1,0 +1,22 @@
+# Masterhost terminates TLS before Apache and documents the PORT header.
+# Enable the provider's HTTP to HTTPS redirect before enabling this directory.
+Options -Indexes -MultiViews
+DirectoryIndex index.php
+AcceptPathInfo Off
+Header always set Cache-Control "private, no-store, max-age=0"
+Header always set X-Robots-Tag "noindex, nofollow, noarchive"
+Header always set Referrer-Policy "no-referrer"
+Header always set X-Content-Type-Options "nosniff"
+Header always set X-Frame-Options "SAMEORIGIN"
+SetEnv OMA_RED_GATE active
+
+<If "%{HTTP_HOST} =~ m#(?i)^red\.omakodi\.ru(:443)?$# && (%{HTTPS} == 'on' || req('Port') == '443') && %{REQUEST_METHOD} in {'GET','HEAD'}">
+    AuthType Basic
+    AuthName "Oma Kodi Red"
+    AuthBasicProvider file
+    AuthUserFile "__AUTH_FILE__"
+    Require valid-user
+</If>
+<Else>
+    Require all denied
+</Else>

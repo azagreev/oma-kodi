@@ -1,0 +1,456 @@
+<!doctype html>
+<html lang="ru" data-type="place" data-season="summer">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#203d34">
+<meta name="page-type" content="place"><meta name="site-kind" content="other"><meta name="page-kind" content="place">
+<title>{{name}} — родной дом на Ладоге, Сортавала</title>
+<meta name="description" content="Деревянный дом целиком на острове {{island}} в Карелии. До {{maxGuests}} гостей, {{bedrooms}} спальни. Посмотрите дом, дорогу из Сортавалы и идеи для отдыха.">
+<link rel="icon" href="{{img:prototypes/red/landing/legacy-v3/mark.svg}}">
+<!--META-->
+<!--STYLE-->
+</head>
+<body>
+<a class="skip" href="#ideas">К идеям отдыха</a>
+<!--SYMBOLS-->
+<header class="mast">
+  <div class="wrap mast-row">
+    <a class="brand" href="#home" aria-label="Oma Kodi, в начало">{{i:cabin}}{{name}}</a>
+    <nav class="major" aria-label="Основное меню">
+      <a href="#ideas">Отдых</a><a href="#house">Дом и услуги</a><a href="#island-map">Карта острова</a><a href="#album">Гости</a><a href="#faq">Условия</a><a href="#contacts">Контакты</a>
+    </nav>
+    <a class="btn outline top-book" href="#request">Даты и цены {{i:diag}}</a>
+    <button class="circle hamburger" aria-label="Открыть меню" aria-haspopup="dialog" data-open="site-menu">{{i:menu}}</button>
+  </div>
+</header>
+<dialog id="site-menu" class="modal drawer" aria-labelledby="menu-label">
+  <div class="modal-head"><h2 id="menu-label">Oma Kodi</h2><button class="circle" aria-label="Закрыть меню" data-close>{{i:cross}}</button></div>
+  <nav aria-label="Все разделы">
+    <a href="#ideas">Придумать поездку</a><a href="#birds">Кормушка с камерой</a>
+    <a href="#house">Дом и услуги</a><a href="#house-tour">Прогулка по дому</a>
+    <a href="#story">Хозяева и остров</a><a href="#island-map">Карта острова</a>
+    <a href="#route">Дорога и еда</a><a href="#album">Семейный альбом</a>
+    <a href="#faq">Условия</a><a href="#contacts">Контакты</a>
+  </nav>
+  <a class="btn primary" href="#request">Даты и цены {{i:arr}}</a>
+</dialog>
+<main>
+<section id="home" class="hero" aria-labelledby="home-title">
+  <picture class="panorama" data-scene="summer"><source media="(max-width:620px)" srcset="{{img:assets/photos/sutochno/3.jpg}}"><img src="{{img:assets/photos/house-panorama.png}}" fetchpriority="high" alt="Сад и залив у дома Oma Kodi"></picture>
+  <picture class="panorama" data-scene="winter" hidden><img src="{{img:build/landing-v2/web/winter.jpg}}" fetchpriority="low" alt="Красный дом и высокая ель на заснеженном участке"></picture>
+  <picture class="panorama" data-scene="spring" hidden><img src="{{img:assets/photos/seasons/spring.jpg}}" fetchpriority="low" alt="Волны у весеннего берега Ладоги, временный пейзаж"></picture>
+  <picture class="panorama" data-scene="autumn" hidden><img src="{{img:assets/photos/seasons/author-autumn.jpg}}" fetchpriority="low" alt="Осенний берег, скалы с соснами и тихая вода в проливе"></picture>
+  <div class="wrap hero-inside">
+    <div class="welcome" data-enter>
+      <a class="where" href="#island-map">{{i:pin}} Карелия <span>·</span> 5 км от Сортавалы {{i:diag}}</a>
+      <h1 id="home-title">Родной дом<br><em>на Ладоге</em></h1>
+      <p class="house-line">Дом целиком <span>·</span> {{bedrooms}} спальни <span>·</span> до {{maxGuests}} гостей</p>
+      <div class="actions">
+        <a class="btn light" href="#request">{{i:date}} Выбрать даты</a>
+        <a class="btn outline" href="#ideas">Придумать поездку {{i:arr}}</a>
+      </div>
+    </div>
+    <a class="hero-jay" href="#birds" aria-label="К кормушке, посмотреть зимнюю запись"><img src="{{img:prototypes/red/landing/legacy-v3/images/birds.svg}}" alt=""><span>К кормушке {{i:diag}}</span></a>
+    <div class="hero-base">
+      <div class="seasons" role="group" aria-label="Время года на сайте">
+        <button data-season-key="spring">{{i:spring}}Весна</button>
+        <button data-season-key="summer" aria-pressed="true">{{i:summer}}Лето</button>
+        <button data-season-key="autumn">{{i:autumn}}Осень</button>
+        <button data-season-key="winter">{{i:winter}}Зима</button>
+      </div>
+      <a class="circle down" aria-label="Листать к идеям отдыха" href="#rest">{{i:scroll}}</a>
+      <button class="credit" data-open="credits"><span id="credit-label">Вид от дома</span> {{i:diag}}</button>
+    </div>
+  </div>
+</section>
+<section class="rest" id="rest" aria-labelledby="rest-title">
+  <div class="wrap intro section">
+    <div>
+      <p class="eyebrow">02 &nbsp; / &nbsp; Остров {{island}}</p>
+      <h2 id="rest-title">Завтрак?<br><em>Когда выспитесь.</em></h2>
+      <p class="lead" id="season-story">С веранды видно, как по заливу идёт рябь. На столе чай, а впереди целый день без будильника.</p>
+      <a class="line-link" href="#ideas">Примерить день на острове {{i:arr}}</a>
+    </div>
+    <div class="window-photo photo">
+      <img class="dawn" src="{{img:assets/photos/author-dawn.png}}" loading="lazy" alt="Зимний рассвет над лесом и следы на голубом снегу во дворе">
+      <img id="morning-photo" src="{{img:assets/photos/sutochno/3.jpg}}" loading="lazy" alt="Вид на бухту с застеклённой веранды">
+    </div>
+  </div>
+  <figure class="wrap nearby">
+    <img loading="lazy" src="{{img:assets/photos/author-nearby.jpg}}" alt="Лес отражается в воде, у берега из воды поднимаются травинки">
+    <figcaption>Лето, недалеко от дома. Видите, как ветер идёт по воде?</figcaption>
+  </figure>
+  <div class="plan-band" id="ideas">
+    <div class="wrap section">
+      <div class="two heading">
+        <div><p class="eyebrow">Идеи отдыха</p><h2>Пусть отдохнёт и тот,<br><em>кто всё планирует</em></h2></div>
+        <p>Посмотрите, как может пройти день на острове. Оставьте пожелания вместе с запросом о доме. Если захотите путеводитель к приезду, обсудим его заранее.</p>
+      </div>
+      <div class="plan-select" role="group" aria-label="Как вы хотите отдохнуть"><!--THEMES--></div>
+      <div class="guide">
+        <div class="guide-main">
+          <div class="guide-kicker"><span id="plan-season">Лето</span> <span>·</span> <span>День без расписания</span></div>
+          <div class="guide-head" aria-live="polite">
+            <h3 id="idea-title">{{exampleTitle}}</h3>
+            <p id="idea-copy">{{exampleBody}}</p>
+          </div>
+          <div class="moods" role="group" aria-label="Какая погода и настроение">
+            <button data-idea="out" aria-pressed="true">Погулять</button><button data-idea="wet">Если дождь</button><button data-idea="home">Остаться дома</button>
+          </div>
+          <figure class="woods" hidden><div><img loading="lazy" src="{{img:assets/photos/mushrooms.png}}" alt="Грибы среди травы и мха рядом с домом"><img loading="lazy" src="{{img:assets/photos/berries.png}}" alt="Красные лесные ягоды под листьями возле дома"></div><figcaption>Снимки с прогулки у дома. Угадаете, сколько шляпок прячется в траве?</figcaption></figure>
+          <a id="idea-source" class="line-link" href="{{exampleUrl}}"><span>{{exampleLink}}</span> {{i:diag}}</a>
+        </div>
+        <div class="guide-options">
+          <div class="fields">
+            <label id="ages">Возраст ребёнка<select id="age"><option value="">Любой возраст</option><option value="baby">До 3 лет</option><option value="preschool">3–6 лет</option><option value="school">7–11 лет</option><option value="teen">12–17 лет</option></select></label>
+            <label>Как приедете<select id="arrival"><option value="car">На машине</option><option value="train">На поезде</option></select></label>
+          </div>
+          <p id="kid-tip"></p><p id="ride-tip">{{carText}}</p><p id="meal-tip">{{exampleMeal}}</p>
+          <a class="btn primary" href="#request" id="pick-idea">Хочу такую поездку {{i:arr}}</a>
+          <small id="plan-note">Билеты, транспорт и столик вы бронируете сами.</small>
+        </div>
+      </div>
+      <details class="fold" id="valaam"><summary>Лето на Валааме</summary>
+        <img class="lake" loading="lazy" src="{{img:assets/photos/author-valaam-lake.jpg}}" alt="Ладога с Валаама. Над сосновым берегом летит птица, а внизу вода почти до самого горизонта.">
+        <div class="lake-series">
+          <figure class="shore">
+            <div>
+              <img loading="lazy" src="{{img:assets/photos/author-valaam-shore.jpg}}" width="6144" height="8192" alt="Лазурное мелководье у скал Валаама переходит в глубокую синеву">
+              <img loading="lazy" src="{{img:assets/photos/author-clear-water.png}}" width="759" height="1661" alt="Под прозрачной водой видны солнечные блики и трещинки в камне">
+            </div>
+            <figcaption>От лазурного до густого синего. А у самого берега видно каждую трещинку в камне.</figcaption>
+          </figure>
+          <div class="travel-pair">
+            <figure>
+              <img loading="lazy" src="{{img:assets/photos/author-valaam.jpg}}" alt="С Валаама видны сосны на мысу, маленький островок и синяя Ладога до горизонта">
+              <figcaption>Вы смотрите на Ладогу.</figcaption>
+            </figure>
+            <figure>
+              <img loading="lazy" src="{{img:assets/photos/author-valaam-cat.jpg}}" alt="Серый кот с белыми лапками смотрит из тени скамейки на Валааме">
+              <figcaption>А на вас смотрит местный житель.</figcaption>
+            </figure>
+          </div>
+        </div>
+      </details>
+      <details class="fold landscape" id="paaso"><summary>Осень на горе Паасо</summary>
+        <figure>
+          <img loading="lazy" src="{{img:assets/photos/author-paaso-pine.jpg}}" alt="Скамейка у сосны на скале над водой, вид с горы Паасо">
+          <img loading="lazy" src="{{img:assets/photos/author-paaso.jpg}}" alt="Поля, лес и деревня в долине за ветками рябины" hidden>
+          <figcaption class="note" aria-live="polite">1 из 2 · Вид на воду со скамейки у сосны</figcaption>
+        </figure>
+        <div class="text-actions"><button class="line-link" id="paaso-next"><span>Посмотреть на долину</span> {{i:arr}}</button>
+          <a class="line-link" href="https://www.xn--80aa6bbm.xn--p1ai/" target="_blank" rel="noopener">Тропы на Паасо {{i:diag}}</a></div>
+      </details>
+      <details class="fold" id="by-train"><summary>Выходные без машины</summary>
+        <p>В пятницу возьмите такси со станции и заберите ужин в Сортавале. В субботу можно съездить на Паасо. Если зарядит дождь, загляните в гончарную мастерскую «Бастиона», заранее уточнив время. На воскресенье оставьте чай на веранде и дорогу к поезду.</p>
+        <div class="travel-pair railway">
+          <figure class="railway-trip">
+            <div>
+              <img loading="lazy" src="{{img:assets/photos/author-sortavala-train.jpg}}" alt="Зелёный паровоз с красной звездой на станции Сортавала">
+              <img loading="lazy" src="{{img:assets/photos/author-carriage.png}}" alt="Коридор вагона с зелёной дорожкой и золотистыми кистями на шторах">
+              <img loading="lazy" src="{{img:assets/photos/author-carriage-berries.png}}" alt="Белый кувшинчик с красными и тёмными ягодами на столике у окна. На столешнице карта озёр.">
+            </div>
+            <figcaption>Из Сортавалы в Рускеалу. Лето даже в кувшинчике у окна.</figcaption>
+          </figure>
+          <figure class="train-water">
+            <img loading="lazy" src="{{img:assets/photos/author-antiscale.png}}" alt="На боку поезда надпись «Вода отравлена антинакипином»">
+            <figcaption>Паровозу — антинакипин. А если у вас накипело — на Ладогу.</figcaption>
+          </figure>
+          <figure class="train-sign">
+            <img loading="lazy" src="{{img:assets/photos/author-ruskeala.jpg}}" alt="Табличка у рельсов «Берегись поезда»">
+            <figcaption>Особенно обратного. Он увозит из Карелии.<small>Горный парк «Рускеала»</small></figcaption>
+          </figure>
+        </div>
+        <a class="line-link" href="#house">Посмотреть дом {{i:arr}}</a>
+      </details>
+      <details class="fold" id="moroznaya"><summary>Где проводит лето Поезд Деда Мороза?</summary>
+        <div class="frost">
+          <div class="frost-pair">
+            <img loading="lazy" src="{{img:assets/photos/author-moroznaya.png}}" alt="Табличка «Морозная» у синего вагона со снеговиком и оленем">
+            <img loading="lazy" src="{{img:assets/photos/author-frost-train.png}}" alt="Вагоны Поезда Деда Мороза в снежинках на фоне летних берёз">
+          </div>
+          <div>
+            <p class="eyebrow">Хелюля · Под Сортавалой</p>
+            <h3 class="display">Лето. Улица Осенняя.<br>Платформа Морозная.</h3>
+            <p class="frost-question">— Мам, а весну мы проехали?</p>
+            <p>Летом мы застали здесь Поезд Деда Мороза. На берёзах ещё зелёные листья, а на вагонах уже снежинки. К зиме поезд готовится встречать ребят в разных городах.</p>
+            <a class="line-link" href="https://yandex.ru/maps/org/ekspozitsiya_poyezd_deda_moroza/79638637561/" target="_blank" rel="noopener noreferrer">Морозная на карте {{i:diag}}</a>
+          </div>
+        </div>
+      </details>
+      <details class="fold" id="family-story"><summary>Одна поездка, четыре истории</summary>
+        <p>Восьмилетний сын рисует карту клада, который когда-то нашли на острове. Его старшая сестра снимает короткий фильм о Карелии. Папа уходит на пробежку, мама наконец открывает книгу. Вечером у огня у каждого своя история.</p>
+        <p>А в сентябре на уроке географии учитель покажет на карте Ладогу. «Я знаю! Мы там жили!»</p>
+        <a class="line-link" href="#crafts">Заглянуть в кузницу {{i:arr}}</a>
+      </details>
+      <details class="fold" id="events"><summary>Тренировки, старты и выходные с семьёй</summary>
+        <div class="travel-pair trail">
+          <figure>
+            <img loading="lazy" src="{{img:assets/photos/author-trail.jpg}}" alt="Бегуны удаляются по узкой тропе справа. Под елями тянется ярко-зелёный ковёр мха.">
+            <figcaption>По узкой тропе среди мха</figcaption>
+          </figure>
+          <figure>
+            <img loading="lazy" src="{{img:assets/photos/author-trail-dog.png}}" alt="На вершине участник трейла присел для селфи с любимой собакой. Собака смотрит в сторону.">
+            <figcaption>Селфи на вершине</figcaption>
+          </figure>
+        </div>
+        <p>На старых схемах фестиваля есть и ночная семёрка, и короткие 3 км, и целых 80 км по острову. <a href="#host">На снимке из нашего альбома хозяин показывает трассу на карте.</a></p>
+        <p>На острове проходит <a href="https://startrail.ru/riekkalansaari" target="_blank" rel="noopener">Riekkalansaari Ultra Trail</a>. Проверьте расписание у организаторов. Пока один на дистанции, другие могут заглянуть в <a href="https://bastionpark.ru/master-classy/muzey-krepost-epohi-vikingov/goncharnaya-masterskaya/" target="_blank" rel="noopener">гончарную мастерскую</a>. Договоритесь встретиться за обедом в городе.</p>
+        <p>Для самостоятельной пробежки, ориентирования, лыжной прогулки или бассейна уточните состояние маршрута и часы работы перед поездкой. Снег у дома не говорит о состоянии лыжни.</p>
+      </details>
+    </div>
+  </div>
+  <figure class="wrap stones">
+    <img class="stone-macro" loading="lazy" src="{{img:assets/photos/author-stones-summer.jpg}}" alt="Среди мха и крошечных цветов на солнце стоят каменные башенки. Три из них похожи на ворота.">
+    <div class="stone-pair">
+      <img loading="lazy" src="{{img:assets/photos/author-stones.jpg}}" alt="Каменные башенки на широкой скале среди сосен и осенних берёз">
+      <img loading="lazy" src="{{img:assets/photos/author-stone-close.png}}" alt="Четыре камня в равновесии среди жёлтой травы. На плоском камне задержался осенний лист.">
+    </div>
+    <figcaption>
+      <em class="summer-title">Целый город во мху</em>
+      <em class="autumn-title">Сосны, камень и тишина</em>
+      <details class="fold">
+        <summary>Зачем складывают башенки?</summary>
+        <p>Иногда так отмечают тропу на голой скале. А бывает, что путешественники складывают камни на память или загадывают желание. Зачем сложили именно эти, мы не знаем.</p>
+        <p>Пусть камни остаются на своих местах. На память о прогулке можно взять с собой фотографию.</p>
+      </details>
+    </figcaption>
+  </figure>
+  <div id="birds" class="wrap section birds">
+    <button class="camera clip-cover" type="button" data-open="camera-modal" aria-haspopup="dialog" aria-label="Зимняя запись · 22 с. Посмотреть птиц у кормушки">
+      <span class="camera-image"><img id="cam-photo" loading="lazy" src="{{img:assets/photos/sutochno/32.jpg}}" alt=""><img class="sticker" src="{{img:prototypes/red/landing/legacy-v3/images/birds.svg}}" alt=""></span>
+      <span class="play-label">Зимняя запись · 22 с</span>
+    </button>
+    <div><p class="eyebrow">Кормушка у окна</p><h2>Кто сегодня прилетел <em>к завтраку?</em></h2>
+      <p>У нас за окном кормушка с камерой. Попробуйте вместе с ребёнком узнать сойку по голубому крылу. А на стекле поищите её двойника.</p>
+      <p class="note">В зимней записи сначала посмотрите на сосновую ветку, а потом на край кормушки. Прямой эфир пока не подключён.</p>
+      <a class="line-link" href="#album">В семейный альбом {{i:arr}}</a>
+    </div>
+  </div>
+</section>
+<section id="house" class="section house" aria-labelledby="house-title">
+  <div class="wrap">
+    <div class="two heading"><div><p class="eyebrow">03 &nbsp; / &nbsp; Дом и услуги</p>
+      <h2 id="house-title">Дом целиком.<br><em>Для своих.</em></h2></div>
+      <div><p>Деревянный дом для компании до {{maxGuests}} человек, включая детей. В одной спальне двуспальная кровать, в другой две отдельные. На территории подворья могут отдыхать и другие гости.</p>
+        <div class="text-actions"><a class="line-link" href="#house-tour">Войти в дом {{i:arr}}</a><a class="line-link" href="#services">Услуги и цены {{i:arr}}</a></div>
+      </div>
+    </div>
+    <figure class="orchard">
+      <img loading="lazy" src="{{img:assets/photos/author-orchard.jpg}}" alt="Летний сад Oma Kodi. За яблонями с румяными плодами виден красный дом с белыми окнами на фоне ясного неба.">
+      <figcaption>Наш дом за яблонями <a class="line-link" href="#story">Про варенье из ранеток {{i:arr}}</a></figcaption>
+    </figure>
+    <ul class="facts">
+      <li>{{i:bed}}<strong>Две спальни</strong><span>Три кровати, до {{maxGuests}} гостей</span></li>
+      <li>{{i:pot}}<strong>Своя кухня</strong><span>Плита, посуда, холодильник</span></li>
+      <li>{{i:steam}}<strong>Душ в доме</strong><span>Отдельная баня во дворе</span></li>
+      <li>{{i:wifi}}<strong>Wi-Fi</strong><span>Мобильная связь меняется</span></li>
+    </ul>
+    <details class="fold landscape" id="bay"><summary>Вид из дома на залив · Осень</summary>
+      <figure>
+        <img loading="lazy" src="{{img:assets/photos/author-bay.jpg}}" alt="Осенний залив за елями, скала во дворе, мангал под навесом и край беседки справа">
+        <figcaption>Когда обустраивали двор, хозяин бережно сохранил скалу у дома. Сразу за ней стоит мангал, а справа виден край беседки.</figcaption>
+      </figure>
+    </details>
+    <div class="compare-row">
+      <div><p class="eyebrow">Лето &nbsp; / &nbsp; Зима</p><h3 class="display">С одного крыльца</h3>
+      <p>Летом здесь оставляют сандалии. Зимой стучат пяткой о ступеньку, чтобы стряхнуть снег.</p>
+      <p class="note">Подвиньте границу на иллюстрации дома.</p></div>
+      <!--COMPARE-->
+    </div>
+    <div class="mini-heading"><h3 class="display">Прогулка по дому</h3><span>8 остановок &nbsp;·&nbsp; Архивные фотографии</span></div>
+    <div id="house-tour" class="oma-frame"></div>
+    <div class="service-area">
+      <div class="bath"><p class="eyebrow">Своим чередом</p><h3 class="display">А вечером в баню</h3>
+        <button class="bath-cover clip-cover" type="button" data-open="fire-modal" aria-haspopup="dialog">
+          <img loading="lazy" src="{{img:assets/photos/author-sauna.jpg}}" alt="Дымок над трубой красной деревянной бани у леса">
+          <span class="play-label">Послушать треск дров · 15 с</span>
+        </button>
+        <p>Над крышей потянулся дымок. Пока баня топится, можно заварить чай. После парной с веником до дома всего несколько шагов.</p>
+        <a class="line-link" href="#bath-rules">Время работы и правила бани {{i:arr}}</a>
+        <div class="bath-pics"><img loading="lazy" src="{{img:assets/photos/sutochno/28.jpg}}" alt="Веники в бане"><img loading="lazy" src="{{img:assets/photos/sutochno/25.jpg}}" alt="Самовар и стол у окна"></div>
+        <p class="note" id="yard-tip">Во дворе есть качели, мангал под навесом и очаг. Дрова оплачиваются отдельно.</p>
+      </div>
+      <!--EXTRAS-->
+    </div>
+  </div>
+</section>
+<section id="story" class="story section">
+  <div class="wrap two">
+    <figure class="story-pic photo"><img loading="lazy" src="{{img:assets/photos/ranetki-dew.png}}" alt="Утренняя роса на красных ранетках в саду"><figcaption>Из семейного архива · Ранетки в росе</figcaption></figure>
+    <div><p class="eyebrow">04 &nbsp; / &nbsp; Хозяева и остров</p>
+      <h2>В одной ложке <em>варенья</em></h2>
+      <p>Из этих крошечных ранеток хозяин дома варит варенье. Стоит открыть банку — яблоками пахнет вся кухня. Есть ещё варенье из шишек. Какое вам к чаю?</p>
+      <p>Бывает, зимой достанешь дома такую баночку, и снова перед глазами сад, крыльцо и полоска Ладоги между деревьями.</p>
+      <blockquote>Oma kodi kullan kallis.<small>Родной дом дороже золота.</small></blockquote>
+      <details class="fold"><summary>Что за клад нашли на острове?</summary>
+        <p>В 1922 году в Рантуэ, на западном берегу Риеккалансаари, <a href="https://kareliamuseum.ru/upload/iblock/839/ezvm5phw4qarv91g5te20l7tzsmaj62n.pdf#page=3" target="_blank" rel="noopener">нашли клад средневековых украшений</a>. А что вы положили бы в свою шкатулку на память об этой поездке?</p>
+      </details>
+    </div>
+  </div>
+  <figure id="host" class="wrap host">
+    <img src="{{img:assets/photos/host-trail.png}}" alt="Хозяин слева в светлой кепке у схемы дистанций островного фестиваля" loading="lazy">
+    <figcaption>Слева, в светлой кепке, — хозяин Oma Kodi. В тот день на острове проходил фестиваль бега. <a class="line-link" href="#events">О забегах на острове {{i:arr}}</a></figcaption>
+  </figure>
+</section>
+<section class="section route" id="route">
+  <div class="wrap">
+    <div class="two heading"><div><p class="eyebrow">05 &nbsp; / &nbsp; Как добраться</p><h2>Через мост <em>домой</em></h2></div>
+      <div><p>{{transport}} Найдите на карте красный домик и загляните во двор.</p>
+        <a class="line-link" href="{{routeUrl}}" target="_blank" rel="noopener noreferrer">Маршрут в Яндекс Картах {{i:diag}}</a>
+      </div>
+    </div>
+    <div id="island-map" class="oma-frame"></div>
+    <p class="note map-note">Дорога и двор показаны схематично. Для поездки откройте маршрут в Яндекс Картах.</p>
+    <div class="reach">
+      <article><h3>На машине</h3><p>За продуктами к завтраку удобно заехать ещё в городе. На участке есть камера. Если у машины низкая посадка, уточните состояние подъезда.</p></article>
+      <article id="station"><h3>На поезде</h3>
+        <p>Если в билете указана станция Сортавала, с водителем такси можно встретиться на стоянке перед вокзалом. Отсюда удобно доехать прямо до дома.</p>
+        <figure>
+          <img loading="lazy" src="{{img:assets/photos/author-sortavala-station.png}}" width="420" height="315" alt="Машины на площади перед кирпичным вокзалом с красной надписью «Сортавала»">
+          <figcaption>Станция Сортавала. Вид со стоянки летом.</figcaption>
+        </figure>
+        <p>Если нужна встреча у поезда, обсудим её заранее. Договоритесь и об обратной поездке.</p>
+        <a class="line-link" href="#by-train">Выходные без машины {{i:arr}}</a>
+      </article>
+      <article><h3>А что на ужин?</h3><p>Можно забрать еду в Сортавале, заказать столик в городе или готовить дома. Доставку и кейтеринг на остров уточняйте у заведения.</p></article>
+    </div>
+    <div class="contacts" id="contacts">
+      <div><p class="eyebrow">Позвонить хозяевам</p><a class="telephone" aria-disabled="true">{{displayPhone}}</a>
+      <span>Демо без отправки</span></div>
+      <div><p class="eyebrow">Адрес дома</p><address>{{region}}, Сортавальский муниципальный округ,<br>{{locality}}, {{street}}</address>
+      <a class="line-link" href="{{routeUrl}}" target="_blank" rel="noopener noreferrer">Построить маршрут {{i:diag}}</a></div>
+    </div>
+  </div>
+</section>
+<section class="section album" id="album">
+  <div class="wrap">
+    <div class="two">
+      <div class="keepsakes"><figure class="book">
+        <img src="{{img:assets/photos/author-reading.jpg}}" loading="lazy" alt="Свет настольной лампы, очки и томик Лермонтова">
+        <figcaption>«Читал сыну на ночь книгу»</figcaption>
+      </figure><figure class="book">
+        <img src="{{img:assets/photos/author-cat.png}}" loading="lazy" alt="Детские руки лепят из глины котика с поднятым хвостом">
+        <figcaption>Котик из глины</figcaption>
+      </figure></div>
+      <div><p class="eyebrow">06 &nbsp; / &nbsp; На память</p>
+        <h2>Семейный <em>альбом</em></h2>
+        <p>Вечером папа читал сыну Лермонтова. А на мастер-классе сын слепил котика с длинным хвостом. Дома он до сих пор с ним играет.</p>
+        <details class="fold" name="memories"><summary>Наши художники</summary><p>Пусть ребёнок нарисует птицу у окна и придумает ей имя. Сфотографируйте рисунок целиком.</p></details>
+        <details class="fold" name="memories"><summary>Наши чемпионы</summary><p>Первый километр на лыжах, первая чашка с гончарного круга или первая ночь в палатке? Будем рады услышать, что у вас получилось впервые.</p></details>
+        <details class="fold" name="memories" id="autumn-cat">
+          <summary>Просто вместе · Видео с котом</summary>
+          <figure>
+            <video playsinline controls preload="none" poster="{{img:build/landing-v2/web/autumn-cat.jpg}}" src="{{img:build/landing-v2/autumn-cat.mp4}}" aria-label="Ребёнок гладит рыжего кота, а тот помахивает хвостом. Без звука."></video>
+            <figcaption>А у этого котика хвост ещё и двигается.</figcaption>
+          </figure>
+          <p>Пришлите хозяевам любимый кадр из поездки. Подпись можно придумать всей семьёй или оставить снимок без имени.</p>
+        </details>
+        <p class="note">Публикуем только с разрешения гостей. Для детских работ спросим родителей. Уберём по первой просьбе.</p>
+      </div>
+    </div>
+    <article class="two crafts" id="crafts" aria-labelledby="crafts-title">
+      <div>
+        <p class="eyebrow">В кузнице · Сортавала</p>
+        <h3 id="crafts-title" class="display">Своими <em>руками</em></h3>
+        <p>Сын сделал амулет под присмотром кузнеца. Теперь мастер отмеряет шнурок, чтобы амулет можно было носить на шее. За спиной у сына уже очередь ребят.</p>
+        <p>С какой гордостью каждый потом показывал родителям свою работу! Вот за такими минутами мы и едем в Карелию.</p>
+        <a class="line-link" href="https://bastionpark.ru/master-classy/muzey-krepost-epohi-vikingov/kuznica/" target="_blank" rel="noopener">Кузница в парке «Бастiонъ» {{i:diag}}</a>
+      </div>
+      <video playsinline controls preload="none" poster="{{img:build/landing-v2/web/crafts.jpg}}" src="{{img:build/landing-v2/crafts.mp4}}" aria-label="Кузнец подбирает длину шнурка для амулета. Фрагмент без звука."></video>
+    </article>
+    <details class="fold" id="winter-walk">
+      <summary>Зимний двор · Фото и видео из семейного альбома</summary>
+      <div class="film">
+        <video playsinline controls preload="none" aria-label="Зимняя прогулка по двору без звука" aria-describedby="film-note" src="{{img:build/landing-v2/winter.mp4}}"></video>
+        <div>
+          <h3 class="display">Сам нашёл<br><em>себе дело</em></h3>
+          <p id="film-note">За яблонями виднеется наш красный дом, за елью — залив. А у соседнего светлого дома уже кипит работа. Ребёнок взял лопату и сам принялся чистить крыльцо.</p>
+          <div class="moods" role="group" aria-label="Смотреть видео с выбранного момента">
+            <button data-start="7.5">Дом</button><button data-start="11.6">Залив</button><button data-start="21.75">С лопатой</button>
+          </div>
+          <p class="note">Зимняя панорама · Без звука</p>
+        </div>
+      </div>
+      <div class="winter-stills">
+        <figure>
+          <img src="{{img:assets/photos/author-sled.png}}" loading="lazy" width="759" height="1661" alt="Разноцветные санки на заснеженной скамейке под сосной">
+          <figcaption>Наши санки ждут детей</figcaption>
+        </figure>
+        <figure>
+          <img src="{{img:assets/photos/author-sled-cat.png}}" loading="lazy" width="759" height="1661" alt="Полосатый кот выглядывает из-под скамейки с санками">
+          <figcaption>Котик охраняет санки</figcaption>
+        </figure>
+        <figure>
+          <video playsinline controls preload="none" aria-label="Кот бежит по снегу через двор, без звука" poster="{{img:build/landing-v2/web/cat.jpg}}" src="{{img:build/landing-v2/cat.mp4}}"></video>
+          <figcaption>Побежал по своим делам</figcaption>
+        </figure>
+      </div>
+    </details>
+    <div class="reviews" id="reviews">
+      <p class="eyebrow">Из отзывов наших гостей</p>
+      <div><button class="circle prev" aria-label="Предыдущий отзыв" data-quote="-1">{{i:arr}}</button>
+      <blockquote aria-live="polite" id="quote">«Встретили как родных»</blockquote>
+      <button class="circle" aria-label="Следующий отзыв" data-quote="1">{{i:arr}}</button></div>
+      <span>Демо отзывов</span>
+    </div>
+  </div>
+</section>
+<section id="faq" class="section faq">
+  <div class="wrap two">
+    <div><p class="eyebrow">07 &nbsp; / &nbsp; Условия</p><h2>До приезда</h2><p>Можно приехать <strong>от одной ночи</strong>. Время заезда и выезда согласуем заранее.</p>
+      <p>Предоплата до <strong>5 000 ₽</strong> входит в стоимость проживания. Условия отмены уточните до оплаты.</p>
+    </div>
+    <div>
+      <details class="fold"><summary>Можно приехать с детьми?</summary><p>Да, в доме до {{maxGuests}} гостей вместе с детьми. Для поездки с малышом уточните, что взять с собой.</p></details>
+      <details class="fold"><summary>Можно с питомцами?</summary><p>С питомцами принять не сможем.</p></details>
+      <details class="fold" id="bath-rules"><summary>Когда топят баню и какие правила?</summary>
+        <p>С 17:00 до 22:00, сеанс от двух до четырёх часов. Можно с веником или без. Заранее уточните свободное время и цену у хозяев. В калькуляторе показан пример на два часа с веником.</p>
+        <p>Перед первым заходом пройдите инструктаж. В баню приходят трезвыми. Здесь не курят и не пьют алкоголь. Ужинают дома, в бане пьют чай.</p>
+        <p>После бани оставьте простыни и полотенца на вешалке, выбросьте мусор в ведро и заберите личные вещи. Выключите самовар и свет. Обязательно позвоните по номеру на табличке в бане.</p>
+      </details>
+      <details class="fold"><summary>Как в доме со связью?</summary><p>Есть Wi-Fi. Мобильная связь бывает нестабильной. Если предстоит важный звонок, обсудите его с хозяевами заранее.</p></details>
+      <details class="fold"><summary>Какие в доме правила?</summary><p>В доме не курят, вечеринки не проводят. После 21:00 просим соблюдать тишину на участке.</p></details>
+      <details class="fold"><summary>Можно просто снять дом?</summary><p>Конечно. Путеводитель и дополнительные услуги — по желанию. Менять планы в течение дня можно самостоятельно.</p></details>
+      <details class="fold"><summary>Когда бронь считается подтверждённой?</summary><p>Сначала хозяева проверят даты, стоимость и услуги. Согласуйте с ними условия и порядок предоплаты. В этой версии календарь и оплата демонстрационные, запрос не отправляется.</p></details>
+    </div>
+  </div>
+</section>
+<!--BOOKING-->
+</main>
+<footer class="footer">
+  <div class="wrap">
+    <div class="mast-row"><a href="#home" class="brand">{{i:cabin}}{{name}}</a><p>В первый раз — в гости. Во второй — домой.</p>
+    <a class="circle up" href="#home" aria-label="В начало страницы">{{i:scroll}}</a></div>
+    <div class="foot-links"><a href="#contacts">Контакты</a><button data-open="seller">Реквизиты и оплата</button><button data-open="credits">Фотографии и источники</button><span>Прототип · Без отправки данных и оплаты</span></div>
+  </div>
+</footer>
+<dialog id="vista" class="modal wide" aria-label="Панорама участка"><div class="modal-head"><span>Дом, участок и залив</span><button data-close class="circle" aria-label="Закрыть">{{i:cross}}</button></div>
+<div class="vista-scroll" role="region" aria-label="Панорама с горизонтальной прокруткой" tabindex="0"><img loading="lazy" src="{{img:assets/photos/house-panorama.png}}" alt="Дом за яблонями, поворот дороги к участку и залив Ладоги"></div>
+<p class="note">Проведите по снимку в сторону или используйте стрелки на клавиатуре.</p></dialog>
+<dialog id="seller" class="modal" aria-labelledby="seller-title"><div class="modal-head"><h2 id="seller-title">Реквизиты</h2><button data-close class="circle" aria-label="Закрыть">{{i:cross}}</button></div>
+<p>Получатель, статус, ИНН и банковские реквизиты появятся после подтверждения владельцем.</p>
+<p>Карта и QR-код СБП показаны только для примера. Оплата отключена.</p></dialog>
+<dialog id="camera-modal" class="modal clip" aria-labelledby="camera-title">
+  <div class="modal-head"><span id="camera-title">У кормушки · Зимняя запись</span><button data-close class="circle" aria-label="Закрыть">{{i:cross}}</button></div>
+  <video playsinline controls preload="none" poster="{{img:build/landing-v2/web/birds.jpg}}" src="{{img:build/landing-v2/birds.mp4}}" aria-label="Птицы на заснеженной сосне и у кормушки, без звука"></video>
+</dialog>
+<dialog id="fire-modal" class="modal clip" aria-labelledby="fire-title">
+  <div class="modal-head"><span id="fire-title">В бане потрескивают дрова</span><button data-close class="circle" aria-label="Закрыть">{{i:cross}}</button></div>
+  <video playsinline controls preload="none" poster="{{img:build/landing-v2/web/fire.jpg}}" src="{{img:build/landing-v2/fire.mp4}}" aria-label="Огонь за стеклом банной печи. Слышно, как потрескивают дрова."></video>
+</dialog>
+<dialog id="credits" class="modal" aria-labelledby="credits-title"><div class="modal-head"><h2 id="credits-title">Фотографии</h2><button data-close class="circle" aria-label="Закрыть">{{i:cross}}</button></div>
+<p>Панорама участка, осенний вид из дома, фасад, баня, ранетки, лесные находки, гора Паасо и семейные истории сняты автором проекта.</p>
+<p>Виды с Валаама, кот под скамейкой, башенки из камней, островной забег, ретропоезд, табличка из Рускеалы и платформа Морозная — из альбома поездок по Карелии.</p>
+<p>Веранда, интерьеры и детали сада — из архива проекта и карточки дома на Суточно.ру. В фотопрогулке собраны снимки разных лет.</p>
+<p>Зимний рассвет, санки, кот, птицы у кормушки, огонь в бане и мастер-класс в кузнице — из семейного архива. Зимний кадр с красным домом взят из видео прогулки по двору.</p>
+<p>Весенний пейзаж Ладоги на первом экране временный, с Wikimedia Commons. Точка съёмки отличается от вида с участка.</p>
+<!--CREDITS-->
+<p>Геоданные OpenFreeMap, © OpenMapTiles, © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. Карта и двор — иллюстрации.</p>
+<details class="fold"><summary>Лицензии</summary><pre><!--LICENSES--></pre></details>
+</dialog>
+<!--SCRIPTS-->
+</body>
+</html>

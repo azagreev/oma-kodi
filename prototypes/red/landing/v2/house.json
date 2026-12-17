@@ -1,0 +1,29 @@
+{
+  "id": "oma-kodi-main",
+  "name": "Oma Kodi",
+  "region": "Республика Карелия",
+  "locality": "посёлок Нукутталахти",
+  "street": "DEMO-street",
+  "island": "Риеккалансаари",
+  "phone": "DEMO-phone",
+  "displayPhone": "DEMO-displayPhone",
+  "maxGuests": 4,
+  "bedrooms": 2,
+  "beds": [
+    "Одна двуспальная кровать",
+    "Две односпальные кровати"
+  ],
+  "minNights": 1,
+  "petsAllowed": false,
+  "inquiry": "Даты и итоговую стоимость подтверждают хозяева.",
+  "transport": "Из Сортавалы на остров ведёт мост. До дома около 5 км. Есть место для одной машины.",
+  "verification": "2026-12-16",
+  "links": {
+    "house": "#house",
+    "trip": "#ideas",
+    "train": "#by-train",
+    "rules": "#faq",
+    "contact": "#contacts",
+    "inquiry": "#request"
+  }
+}

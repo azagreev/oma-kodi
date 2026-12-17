@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Oma Kodi knowledge card front matter",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "id", "title", "category", "houses", "status", "audience", "sources"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]*(\\.[a-z][a-z0-9-]*)+$" },
+    "title": { "type": "string", "minLength": 1 },
+    "category": {
+      "enum": ["houses", "places", "events", "activities", "routes", "food", "transport", "seasons", "faq"]
+    },
+    "houses": {
+      "type": "array",
+      "items": { "enum": ["red", "white"] },
+      "uniqueItems": true
+    },
+    "status": {
+      "enum": ["draft", "proposed", "approved", "implemented", "superseded", "archived"]
+    },
+    "audience": { "enum": ["internal", "guest"] },
+    "sources": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["path", "locator"],
+        "properties": {
+          "path": { "type": "string", "minLength": 1 },
+          "locator": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "checked_on": { "type": "string", "format": "date" },
+    "review_by": { "type": "string", "format": "date" }
+  },
+  "dependentRequired": { "review_by": ["checked_on"] },
+  "allOf": [
+    {
+      "if": { "properties": { "audience": { "const": "guest" } } },
+      "then": { "properties": { "status": { "enum": ["approved", "implemented"] } } }
+    },
+    {
+      "if": { "properties": { "status": { "enum": ["approved", "implemented"] } } },
+      "then": { "required": ["checked_on"], "properties": { "sources": { "minItems": 1 } } }
+    }
+  ]
+}

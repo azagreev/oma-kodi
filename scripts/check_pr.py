@@ -1,0 +1,144 @@
+"""Run from the base revision in a PR. Never load modules or execute files from the PR."""
+import hashlib
+import json
+import os
+import re
+import subprocess
+import sys
+import urllib.request
+from pathlib import Path
+
+REPO = "azagreev/oma-kodi"
+OWNER = 146592328
+
+
+def require(ok):
+    if not ok:
+        raise ValueError("Check task scope, immutable history and owner's decision in this PR")
+
+
+def digest(events):
+    return hashlib.sha256(json.dumps(events, sort_keys=True).encode()).hexdigest()
+
+
+def verify_comment(comment, number, ref, expected):
+    require(comment["id"] == ref and comment["user"]["id"] == OWNER)
+    require(comment["issue_url"] == f"https://api.github.com/repos/{REPO}/issues/{number}")
+    require(comment["body"].replace("\r\n", "\n").strip() == expected)
+
+
+def get_comment(ref):
+    require(type(ref) is int and ref > 0)
+    url = f"https://api.github.com/repos/{REPO}/issues/comments/{ref}"
+    req = urllib.request.Request(url, headers={"Authorization": "Bearer " + os.environ["GH_TOKEN"]})
+    with urllib.request.urlopen(req, timeout=15) as result:
+        return json.load(result)
+
+
+def no_force_push(number):
+    query = """query($number:Int!) {
+      repository(owner:"azagreev",name:"oma-kodi") {
+        pullRequest(number:$number) {
+          timelineItems(first:1,itemTypes:[HEAD_REF_FORCE_PUSHED_EVENT,HEAD_REF_DELETED_EVENT]) { totalCount }
+        }
+      }
+    }"""
+    data = json.dumps({"query":query,"variables":{"number":number}}).encode()
+    req = urllib.request.Request("https://api.github.com/graphql", data=data,
+        headers={"Authorization":"Bearer "+os.environ["GH_TOKEN"],"Content-Type":"application/json"})
+    with urllib.request.urlopen(req,timeout=15) as result:
+        body = json.load(result)
+    require(not body.get("errors"))
+    require(body["data"]["repository"]["pullRequest"]["timelineItems"]["totalCount"] == 0)
+
+
+def append_only(old, new, model_changed):
+    require({k:v for k,v in old.items() if k != "events"} ==
+            {k:v for k,v in new.items() if k != "events"})
+    before, after = old["events"], new["events"]
+    require(after[:len(before)] == before)
+    if model_changed:
+        # A decision, a failure, a review or a pause is committed separately.
+        ops = [e["op"] for e in after[len(before):]]
+        if not before:
+            require(False)  # start must be committed separately
+        else:
+            require(before[-1]["op"] in ("start","fail","resume"))
+            if before[-1]["op"] == "fail":
+                previous = []
+                for event in before:
+                    if event["op"] == "resume":
+                        previous.clear()
+                    if event["op"] == "fail":
+                        previous.append(event["issue"])
+                require(previous.count(previous[-1]) == 1)
+        require(ops in ([],["submit"]))
+
+
+def compare(old, new, number, lookup=get_comment):
+    key = old["id"]
+    require({k:v for k,v in old.items() if k != "events"} ==
+            {k:v for k,v in new.items() if k != "events"})
+    before, after = old["events"], new["events"]
+    require(after[:len(before)] == before)
+    for i, event in enumerate(after):
+        if event["op"] == "plan_review":
+            ref = event["report_comment"]
+            require(event["plan_sha256"] == digest(after[:i]))
+            expected = "\n".join([f"review {key} {event['plan_sha256']} {event['verdict']}",
+                event["reviewer"], event["fresh_context"], event["verification"], event["findings"]])
+            verify_comment(lookup(ref),number,ref,expected)
+        if event["op"] == "resume":
+            ref = event["owner_comment"]
+            require(i > 0 and after[i-1]["op"] == "escalate")
+            prefix = f"resume {key} v{event['version']} {digest(after[:i])}"
+            verify_comment(lookup(ref), number, ref, prefix + "\n" + event["decision"])
+
+
+def git(*args):
+    return subprocess.check_output(["git", *args])
+
+
+def main():
+    event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_bytes())
+    pr = event["pull_request"]
+    require(pr["base"]["repo"]["full_name"] == pr["head"]["repo"]["full_name"] == REPO)
+    require(pr["base"]["ref"] == "main" and pr["draft"] is True)
+    match = re.fullmatch("codex/(red-01|red-02)", pr["head"]["ref"])
+    require(match)
+    key = match[1]
+    journal = f"pipeline/{key}.json"
+    allowed = {journal, "manifest.sha256", f"pilot/{key}/model.py", f"pilot/{key}/test_model.py"}
+    base, head = pr["base"]["sha"], pr["head"]["sha"]
+    require(all(re.fullmatch("[0-9a-f]{40}", s) for s in (base,head)))
+    def load(sha):
+        return json.loads(git("show", sha+":"+journal))
+    no_force_push(event["number"])
+    start = git("merge-base",base,head).decode().strip()
+    require(load(start) == load(base))
+    commits = git("rev-list","--reverse","--parents",start+".."+head).decode().splitlines()
+    require(commits)
+    previous = start
+    for line in commits:
+        commit, parent = line.split()
+        require(parent == previous)
+        changes = set(git("diff","--name-only","--no-renames","-z",parent,commit).decode().split("\0"))-{""}
+        require(changes <= allowed)
+        for path in changes:
+            require(git("ls-tree",commit,"--",path).startswith(b"100644 blob "))
+        append_only(load(parent),load(commit),any(p.startswith("pilot/") for p in changes))
+        previous = commit
+    require(previous == head and load(head)["events"] != load(base)["events"])
+    compare(load(base),load(head),event["number"])
+    if event["action"] == "synchronize":
+        previous = event["before"]
+        require(re.fullmatch("[0-9a-f]{40}", previous))
+        subprocess.run(["git","merge-base","--is-ancestor",previous,head],check=True)
+    print("PR scope and owner references verified")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except Exception:
+        sys.exit("PR verification failed. Check scope, previous head and owner decision.")
