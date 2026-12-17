@@ -1,0 +1,75 @@
+name: Independent OCR
+on:
+  workflow_run:
+    workflows: ["Cloud checks"]
+    types: [completed]
+    branches: [codex/red-01, codex/red-02]
+  workflow_dispatch:
+    inputs:
+      retry_run:
+        description: "Successful Cloud checks run ID for a draft. Leave blank for synthetic smoke test."
+        type: string
+        required: false
+permissions:
+  actions: read
+  contents: read
+  pull-requests: read
+  issues: write
+concurrency:
+  group: independent-ocr
+  cancel-in-progress: false
+jobs:
+  lens:
+    if: >-
+      github.repository == 'azagreev/oma-kodi' && github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_repository.full_name == 'azagreev/oma-kodi'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    environment: oma-kodi-review
+    outputs:
+      receipt: ${{ steps.publish.outputs.receipt }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout: |
+            scripts
+            pipeline
+          sparse-checkout-cone-mode: false
+      - name: Select a synthetic review packet without executing PR code
+        id: packet
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RETRY_RUN: ${{ inputs.retry_run }}
+        run: |
+          mkdir -p build/bin
+          python3 -B scripts/lens_event.py prepare
+      - name: Verify the pinned Linux binary
+        if: steps.packet.outputs.proceed == 'yes'
+        run: |
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --max-time 60 https://github.com/alibaba/open-code-review/releases/download/v1.14.5/opencodereview-linux-amd64 -o build/bin/ocr
+          echo '4bfb9142dda07c38e120c83ceeaed3e86697aa401e57d683df063a5b7c5d64d4  build/bin/ocr' | sha256sum --check
+          chmod 700 build/bin/ocr
+      - name: Review with DeepSeek
+        if: steps.packet.outputs.proceed == 'yes'
+        env:
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+        run: python3 -B scripts/lens_event.py review
+      - name: Report coverage and receipt
+        id: publish
+        if: steps.packet.outputs.proceed == 'yes'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -B scripts/lens_event.py publish
+  receipt:
+    needs: lens
+    if: needs.lens.result == 'success' && needs.lens.outputs.receipt != ''
+    name: ${{ needs.lens.outputs.receipt }}
+    permissions: {}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - run: echo "Review receipt recorded."

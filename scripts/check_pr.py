@@ -57,6 +57,7 @@ def append_only(old, new, model_changed):
             {k:v for k,v in new.items() if k != "events"})
     before, after = old["events"], new["events"]
     require(after[:len(before)] == before)
+    require(len(after) - len(before) <= 1)
     if model_changed:
         # A decision, a failure, a review or a pause is committed separately.
         ops = [e["op"] for e in after[len(before):]]
@@ -72,16 +73,58 @@ def append_only(old, new, model_changed):
                     if event["op"] == "fail":
                         previous.append(event["issue"])
                 require(previous.count(previous[-1]) == 1)
-        require(ops in ([],["submit"]))
+        require(not ops)
 
 
-def compare(old, new, number, lookup=get_comment):
+def check_receipt(event, key, number, lookup, run_info, jobs_info):
+    ref = event["ocr_comment"]
+    require(type(ref) is int and ref > 0 and event["triage"].strip())
+    sha = event["plan_sha256"] if event["op"] == "plan_review" else event["sha256"]
+    require(key in ("red-01","red-02") and re.fullmatch("[0-9a-f]{64}",sha))
+    receipt = lookup(ref)
+    require(receipt["user"]["id"] == 41898282 and receipt["id"] == ref)
+    require(receipt["issue_url"] == f"https://api.github.com/repos/{REPO}/issues/{number}")
+    link = f"Open Code Review · deepseek-flash · [результат](https://github.com/{REPO}/actions/runs/"
+    match = re.fullmatch(rf"oma-ocr {key} {sha} (0|[1-9][0-9]{{0,5}})\n"+re.escape(link)+r"([1-9][0-9]{0,18})\)", receipt["body"])
+    require(match)
+    run = run_info(match[2])
+    require(run["path"] == ".github/workflows/second-review.yml" and run["conclusion"] == "success"
+            and run["head_branch"]=="main" and run["event"] in ("workflow_dispatch","workflow_run"))
+    kind = "analysis" if event["op"] == "plan_review" else "submit"
+    expected = f"oma-ocr-pr-{number}-{key}-{kind}-{sha}-{match[1]}"
+    jobs = jobs_info(match[2])
+    require(jobs["total_count"] == len(jobs["jobs"]) <= 100)
+    receipts = [j for j in jobs["jobs"] if j["name"].startswith("oma-ocr-pr-")]
+    require(len(receipts) == 1 and receipts[0]["name"] == expected
+            and receipts[0]["run_id"] == int(match[2]) and receipts[0]["conclusion"] == "success")
+
+
+def get_run(ref):
+    url = f"https://api.github.com/repos/{REPO}/actions/runs/{ref}"
+    req = urllib.request.Request(url, headers={"Authorization":"Bearer "+os.environ["GH_TOKEN"]})
+    with urllib.request.urlopen(req,timeout=15) as result:
+        return json.load(result)
+
+
+def get_jobs(ref):
+    return get_run(ref + "/jobs?filter=latest&per_page=100")
+
+
+def compare(old, new, number, lookup=get_comment, run_info=get_run, jobs_info=get_jobs):
     key = old["id"]
     require({k:v for k,v in old.items() if k != "events"} ==
             {k:v for k,v in new.items() if k != "events"})
     before, after = old["events"], new["events"]
     require(after[:len(before)] == before)
     for i, event in enumerate(after):
+        if event["op"] in ("plan_review","accept"):
+            check_receipt(event,key,number,lookup,run_info,jobs_info)
+        if event["op"] == "accept":
+            ref = event["report_comment"]
+            expected = "\n".join([f"accept {key} {event['sha256']}",event["reviewer"],event["fresh_context"],
+                                   event["triage"],event["lesson"]] +
+                                  [k+" "+event["evidence"][k] for k in sorted(event["evidence"])])
+            verify_comment(lookup(ref),number,ref,expected)
         if event["op"] == "plan_review":
             ref = event["report_comment"]
             require(event["plan_sha256"] == digest(after[:i]))

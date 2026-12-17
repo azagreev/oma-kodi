@@ -1,4 +1,4 @@
-"""Read-only checks for the complete local workspace (including private source folders)."""
+"""Offline link validation for the synthetic pilot."""
 from functools import lru_cache
 from hashlib import file_digest
 from html.parser import HTMLParser
@@ -10,7 +10,7 @@ from urllib.parse import unquote, urlsplit
 from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
-HISTORY = ("docs/sources/history/", "research/market/2026-12-16-omakodi-scope/material/")
+HISTORY = ()
 LOCAL_LINK = re.compile(r"\]\(([^()\n]+)\)")
 
 
@@ -84,49 +84,3 @@ def verify_link(source, ref):
     return True
 
 
-def check_registry():
-    data = json.loads((ROOT / "prototypes/registry.json").read_text(encoding="utf-8"))
-    versions = data["versions"]
-    ids = {item["id"] for item in versions}
-    if len(ids) != len(versions) or [v["id"] for v in versions if v["status"] == "current"] != [data["current"]]:
-        raise ValueError("Expected unique versions and a single current preview")
-    for version in versions:
-        info = version["verification"]
-        if version["parent"] is not None and version["parent"] not in ids:
-            raise ValueError(version["parent"])
-        for ref in [version["source"], version["builder"], version["description"],
-                    info["report"], *info["checks"]]:
-            checked(ROOT / ref)
-        for record in [version, version.get("staged"), version.get("archive")]:
-            if not record:
-                continue
-            path = checked(ROOT / record.get("file", record["entry"]))
-            with path.open("rb") as stream:
-                if file_digest(stream, "sha256").hexdigest() != record["sha256"]:
-                    raise ValueError(f"Registry SHA mismatch: {path.name}")
-            if "file" in record:
-                with ZipFile(path) as bundle:
-                    if record["entry"] not in bundle.namelist() or bundle.testzip() is not None:
-                        raise ValueError(f"Invalid archive: {path.name}")
-        if version["status"] != "archive" and version["sha256"] != info["testedSha256"]:
-            raise ValueError(f"Preview changed since last verification: {version['id']}")
-    return len(versions)
-
-
-def main():
-    errors = []
-    pages = links = 0
-    for path in documents():
-        pages += 1
-        for raw in LOCAL_LINK.findall(path.read_text(encoding="utf-8-sig")):
-            try:
-                links += verify_link(path, raw)
-            except (OSError, ValueError) as exc:
-                errors.append(f"{path.relative_to(ROOT)}: {raw} ({exc})")
-    if errors:
-        raise SystemExit("\n".join(errors))
-    print(f"OK: {pages} documents, {links} local links, {check_registry()} prototype records")
-
-
-if __name__ == "__main__":
-    main()

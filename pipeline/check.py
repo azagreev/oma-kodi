@@ -107,8 +107,12 @@ def replay(root, key, task, show_hash=False):
     for index, event in enumerate(events):
         require(isinstance(event, dict))
         op = event["op"]
+        if op in ("accept","plan_review"):
+            require(type(event["ocr_comment"]) is int and event["ocr_comment"] > 0)
+            note(event["triage"])
         if state == "ready" and op == "start":
-            fields(event, ("op", "worker"))
+            fields(event, ("op", "worker","experiment"))
+            notes(event["experiment"], ("hypothesis","baseline","change","environment","falsifier"))
             worker = event["worker"]
             actor(worker)
             state = "work"
@@ -141,7 +145,7 @@ def replay(root, key, task, show_hash=False):
             state = "plan_review"
         elif state == "plan_review" and op == "plan_review":
             fields(event, ("op", "plan_sha256", "reviewer", "fresh_context", "report_comment",
-                           "verification", "findings", "verdict"))
+                           "verification", "findings", "verdict", "ocr_comment", "triage"))
             require(event["plan_sha256"] == plan_sha)
             reviewer, context, ref = event["reviewer"], event["fresh_context"], event["report_comment"]
             actor(reviewer)
@@ -157,7 +161,8 @@ def replay(root, key, task, show_hash=False):
             state = {"revise": "revise", "approve": "approved_plan",
                      "need_evidence": "waiting_evidence"}[event["verdict"]]
         elif state == "approved_plan" and op == "escalate":
-            fields(event, ("op", "plan_sha256"))
+            fields(event, ("op", "plan_sha256", "html_sha256"))
+            require(re.fullmatch("[0-9a-f]{64}", event["html_sha256"]))
             require(event["plan_sha256"] == plan_sha)
             state = "escalated"
         elif state == "escalated" and op == "resume":
@@ -181,7 +186,12 @@ def replay(root, key, task, show_hash=False):
                 submitted = index
                 state = "review"
             else:
-                names.append("reviewer")
+                names.extend(["reviewer","ocr_comment","triage","lesson","report_comment","fresh_context"])
+                ref = event["report_comment"]
+                require(type(ref) is int and ref > 0 and ref not in reports | decisions)
+                note(event["fresh_context"])
+                require(event["fresh_context"].strip().casefold() not in contexts)
+                note(event["lesson"])
                 actor(event["reviewer"])
                 require(event["reviewer"] != worker)
                 require(digest == events[submitted]["sha256"])

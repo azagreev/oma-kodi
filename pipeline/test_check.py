@@ -7,9 +7,18 @@ import unittest
 from pathlib import Path
 
 import check
+import subprocess
+from unittest.mock import patch
+import sys
+sys.path.insert(0,str(check.HERE.parent / "scripts"))
+import cloud_check
+from run_pilot import passed
+sys.path.pop(0)
 
 
-START = {"op": "start", "worker": "builder"}
+START = {"op":"start","worker":"builder","experiment":{"hypothesis":"fewer shifts improve margin",
+         "baseline":"3 stays","change":"1 stay","environment":"synthetic Red",
+         "falsifier":"net cash drops"}}
 FAIL = {"op": "fail", "issue": "labor", "approach": "A", "evidence": "9600 != 12000"}
 BLOCK = {**FAIL, "approach": "B"}
 PLAN = {
@@ -36,13 +45,14 @@ def digest(events):
 
 def review(events, verdict="approve", number=1):
     return {"op": "plan_review", "plan_sha256": digest(events), "reviewer": "critic",
+            "ocr_comment": 500+number, "triage":"No unaddressed issues",
             "fresh_context": f"ctx-{number}", "report_comment": number, "verdict": verdict,
             "verification": "traced the input and repeated the control experiment",
             "findings": "check partial outsourcing" if verdict != "approve" else "no open issues"}
 
 
 def escalate(report):
-    return {"op": "escalate", "plan_sha256": report["plan_sha256"]}
+    return {"op": "escalate", "plan_sha256": report["plan_sha256"],"html_sha256":"a"*64}
 
 
 class JournalTests(unittest.TestCase):
@@ -86,7 +96,9 @@ class JournalTests(unittest.TestCase):
         self.run_queue(START)
         report = self.report()
         self.assertIn("next red-01 review", self.run_queue(report)[1])
-        code, out = self.run_queue({**report, "op": "accept", "reviewer": "checker"})
+        code, out = self.run_queue({**report, "op": "accept", "reviewer": "checker",
+                                    "report_comment":93,"fresh_context":"new-snapshot",
+                                    "ocr_comment":222, "triage":"Checked", "lesson":"limit discount"})
         self.assertEqual(code, 0)
         self.assertIn("red-01 accepted", out)
         self.assertIn("next red-02 ready", out)
@@ -176,7 +188,39 @@ class JournalTests(unittest.TestCase):
         self.assertNotEqual(fresh["sha256"], old["sha256"])
         self.assertEqual(self.run_queue(old)[0], 1)
         self.log.pop()
-        self.assertEqual(self.run_queue(fresh, {**fresh, "op": "accept", "reviewer": "other"})[0], 0)
+        self.assertEqual(self.run_queue(fresh, {**fresh, "op": "accept", "reviewer":"other",
+                                                "report_comment":94,"fresh_context":"other-replay",
+                                                "ocr_comment":333,"triage":"Resolved","lesson":"valid for fixture"})[0], 0)
+
+    def test_pilot_needs_real_success(self):
+        result = unittest.TestResult()
+        self.assertFalse(passed(result))
+        result.testsRun = 1
+        self.assertTrue(passed(result))
+        result.addSkip(self,"fixture")
+        self.assertFalse(passed(result))
+
+    def test_missing_context_or_decision_visual(self):
+        for field in START["experiment"]:
+            self.log.clear()
+            bad = {**START,"experiment":{**START["experiment"],field:""}}
+            self.assertEqual(self.run_queue(bad)[0],1)
+        self.log.clear()
+        self.run_queue(START, FAIL, BLOCK, PLAN)
+        step = review(self.log)
+        self.assertEqual(self.run_queue(step)[0],0)
+        self.assertEqual(self.run_queue({**escalate(step),"html_sha256":"missing"})[0],1)
+
+    def test_failure_retained_while_reviewing_plan_then_strict_again(self):
+        broken = subprocess.CalledProcessError(1,"synthetic pilot failure")
+        with patch.object(cloud_check,"run",side_effect=broken) as runner:
+            for state in ("blocked","plan_review","approved_plan","escalated","revise","waiting_evidence"):
+                cloud_check.check_pilot([],self.folder,state)
+            runner.assert_not_called()
+            for state in ("work","review","accepted"):
+                with self.assertRaises(subprocess.CalledProcessError):
+                    cloud_check.check_pilot([],self.folder,state)
+            self.assertEqual(runner.call_count,3)
 
     def test_require_distinct_approaches_for_same_issue(self):
         first = {**FAIL, "approach": "Способ A"}

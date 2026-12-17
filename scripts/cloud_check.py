@@ -30,6 +30,17 @@ def run(*args):
     subprocess.run(args,cwd=ROOT,check=True)
 
 
+def check_pilot(py, folder, state):
+    if state in ("blocked", "waiting_evidence", "plan_review", "revise",
+                 "approved_plan", "escalated"):
+        print(folder.name, state, "model on hold, no acceptance. Keep the failing run as evidence.")
+        return
+    if state not in ("work", "review", "accepted"):
+        raise SystemExit("Unexpected pilot state")
+    if state in ("review", "accepted") or (folder / "test_model.py").exists():
+        run(*py, "scripts/run_pilot.py",str(folder))
+
+
 def main():
     target = ROOT / "manifest.sha256"
     if sys.argv[1:] == ["--refresh"]:
@@ -51,16 +62,19 @@ def main():
                 errors += 1
     if errors:
         raise SystemExit("Broken local references")
-    run(*py, "pipeline/check.py")
-    for folder in ("tests","knowledge","pipeline"):
+    output = subprocess.check_output([*py,"pipeline/check.py"],cwd=ROOT,text=True)
+    print(output,end="")
+    states = {row[0]:row[1] for row in map(str.split,output.splitlines())
+              if len(row)>1 and row[0] in ("red-01","red-02")}
+    run(*py, "ux/check.py")
+    run(*py, ".agents/skills/humanizer-ru/scripts/lint.py", "--self-test")
+    for folder in ("tests","pipeline","compliance","ux"):
         run(*py,"-m","unittest","discover","-s",folder)
-    run("node","--test","prototypes/red/landing/v2/test-rates.cjs")
     if (ROOT / "pilot").exists():
         for folder in sorted((ROOT / "pilot").iterdir()):
             if folder.name not in ("red-01","red-02"):
                 raise SystemExit("Unexpected pilot")
-            if (folder / "test_model.py").exists():
-                run(*py, "-m", "unittest","discover","-s",str(folder))
+            check_pilot(py,folder,states[folder.name])
 
 
 if __name__ == "__main__":

@@ -1,0 +1,16 @@
+{
+  "name": "oma-kodi-red-compliance",
+  "version": "1.0.0",
+  "private": true,
+  "engines": {
+    "node": "24.x"
+  },
+  "dependencies": {
+    "@legit-agent/cli": "1.1.1"
+  },
+  "overrides": {
+    "@ts-morph/common": {
+      "minimatch": "11.0.10"
+    }
+  }
+}
