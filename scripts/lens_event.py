@@ -43,7 +43,7 @@ def retrieve(path, rev):
 def validate(packet):
     require(0 < len(packet) <= 2 and sum(len(s.encode()) for s in packet.values())<=26000)
     for name, value in packet.items():
-        require(re.fullmatch(r"(?:pilot/red-0[12]/(?:test_)?model\.py|plan\.md|pipeline/check\.py)",name))
+        require(re.fullmatch(r"(?:pilot/red-0[12]/(?:test_)?model\.py|plan\.md|scripts/run_pilot\.py)",name))
         require(value.isprintable() or all(c.isprintable() or c in "\r\t\n" for c in value))
         require(not re.search(r"(?i)https?://|[@][\w.-]+|(?:\d\D{0,3}){9}\d|"
                               r"(?:\+7|тел\.|адрес|улиц[аы]|паспорт|СНИЛС|контакт гостя|@gmail)|"
@@ -114,7 +114,7 @@ def prepare():
         candidate=select({"workflow_run":api("/actions/runs/"+retry)})
         require(candidate is not None)
     elif os.environ["GITHUB_EVENT_NAME"]=="workflow_dispatch":
-        candidate={"packet":{"pipeline/check.py":Path("pipeline/check.py").read_text(encoding="utf-8")},"pr":None}
+        candidate={"packet":{"scripts/run_pilot.py":Path("scripts/run_pilot.py").read_text(encoding="utf-8")},"pr":None}
         validate(candidate["packet"])
     else:
         candidate=select(json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_bytes()))
@@ -131,7 +131,11 @@ def review():
     validate(packet)
     work=BUILD.resolve()/"work"
     work.mkdir()
-    report=run_review(packet,work)
+    stats={}
+    try:
+        report=run_review(packet,work,stats)
+    finally:
+        print("OCR diagnostics",json.dumps(stats),flush=True)
     require(sorted(packet)==report["files"])
     (BUILD/"report.json").write_text(json.dumps(report),encoding="utf-8")
     print("OCR complete, files:",len(packet),"comments:",len(report["comments"]))
@@ -139,7 +143,7 @@ def review():
 
 def public_summary(values, packet):
     # No model prose or arbitrary identifiers in a public log.
-    roles = {"model.py":"model", "test_model.py":"tests", "plan.md":"plan", "check.py":"checker"}
+    roles = {"model.py":"model", "test_model.py":"tests", "plan.md":"plan", "run_pilot.py":"checker"}
     categories = ("bug","correctness","performance","security","maintainability","style","testing")
     levels = ("critical","high","medium","low","info","warning","error")
     result = []

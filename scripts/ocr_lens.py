@@ -146,7 +146,7 @@ def _result(data, names, base, head):
     return {"files": sorted(names.values()), "comments": findings}
 
 
-def _review(packet, sandbox, binary, key):
+def _review(packet, sandbox, binary, key, metrics=None):
     home, repo = sandbox / "home", sandbox / "packet"
     home.mkdir()
     repo.mkdir()
@@ -186,21 +186,28 @@ def _review(packet, sandbox, binary, key):
         try:
             data = _command([*common, "--background", context], repo, review_env, 600, report=True)
         finally:
+            if metrics is not None and type(gate.calls) is int and type(gate.size) is int:
+                metrics.update(requests=gate.calls,bytes=gate.size,gateway_stop=bool(gate.failure))
             require(not gate.failure, gate.failure)
     require(gate.calls > 0 and not gate.failure)
+    if metrics is not None and isinstance(data,dict):
+        manifest = data.get("manifest") or {}
+        summary = data.get("summary") or {}
+        metrics.update(complete=data.get("status")=="complete",manifest=bool(manifest),
+                       usage=bool(summary.get("total_tokens")),warnings=bool(data.get("warnings")))
     result = _result(data, names, base, head)
     require(all(secret not in json.dumps(result, ensure_ascii=False) for secret in (key, gate.token)))
     return result
 
 
-def run_review(packet: dict[str, str], work: Path) -> dict:
+def run_review(packet: dict[str, str], work: Path, metrics=None) -> dict:
     """Return original names and untrusted findings. Incomplete review raises ReviewError."""
     try:
         binary = _runner(work)
         key = os.environ.get("DEEPSEEK_API_KEY", "")
         require(key.strip() and key == key.strip() and key.isprintable(), "credential")
         with tempfile.TemporaryDirectory(dir=work) as temporary:
-            return _review(packet, Path(temporary), binary, key)
+            return _review(packet, Path(temporary), binary, key, metrics)
     except ReviewError:
         raise
     except subprocess.TimeoutExpired:
