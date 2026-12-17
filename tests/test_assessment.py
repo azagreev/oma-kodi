@@ -118,3 +118,26 @@ class Assessment(unittest.TestCase):
     def test_no_direct_fallback(self, client, proxies):
         self.assertEqual(gate.proxy_reason(), "unavailable")
         client.assert_not_called()
+
+    def test_record_only_for_interface(self):
+        for goal in ("diagnosis", "local"):
+            with self.assertRaises(ValueError):
+                gate.collect(goal, self.sha, Path(__file__))
+
+    def test_reject_disabled_command(self):
+        workflow = (gate.ROOT / ".github/workflows/verify.yml").read_text()
+        with self.assertRaises(ValueError):
+            gate.verify_jobs(workflow.replace("        run: python3 -B ux/check.py",
+                                              "        if: false\n        run: python3 -B ux/check.py"))
+        for cmd in ("python3 -B ux/check.py --source", "python3 -B compliance/scan.py"):
+            with self.assertRaises(ValueError):
+                gate.verify_jobs(workflow.replace(cmd, "echo " + cmd))
+
+    def test_inventory_drift_keeps_other_results(self):
+        with patch.object(gate, "check_map", side_effect=ValueError("drift")), \
+                patch.object(gate, "execute", return_value={"status":"pass","code":0}), \
+                patch.object(gate, "scan", return_value={"status":"pass","code":0}) as scan:
+            report = gate.collect("diagnosis", self.sha)
+        scan.assert_called_once()
+        self.assertEqual(gate.gaps(report, self.sha, "diagnosis"), ["inventory"])
+        self.assertEqual(report["checks"]["source"]["status"], "pass")

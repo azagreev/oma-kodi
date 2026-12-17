@@ -17,6 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PYTHON = (sys.executable, "-B")
 # Each entry has a primary source and an owner. Conditional checks stay visible.
 MAP = {
+    "inventory": ("scripts/assessment.py", "local"),
     "cloud": ("scripts/cloud_check.py", "local"),
     "profile": ("ux/check.py", "local"),
     "source": ("ux/check.py", "network"),
@@ -33,7 +34,7 @@ MAP = {
     "independent": ("AGENTS.md", "reviewer"),
 }
 GOALS = {"local", "diagnosis", "interface"}
-AUTO = {"cloud", "profile", "compliance", "scanner"}
+AUTO = {"inventory", "cloud", "profile", "compliance", "scanner"}
 
 
 def check_map(root=ROOT):
@@ -54,11 +55,17 @@ def verify_jobs(workflow):
     # Guard the repository's fixed block layout without adding a YAML dependency.
     # Fail closed when job layout changes until reviewed.
     blocks = dict(re.findall(r"^  ([\w-]+):\n((?:    .*\n|\n)+)", workflow, re.M))
-    for job, command in (("ux-source", "ux/check.py --source"), ("profiles", "compliance/scan.py")):
+    commands = {
+        "ux-source": "        run: python3 -B ux/check.py --source",
+        "profiles": "          python3 -B compliance/scan.py || result=$?",
+    }
+    for job, command in commands.items():
         body = blocks.get(job, "")
-        if workflow.count(command) != 1 or command not in body:
+        if workflow.count(command) != 1 or command not in body.splitlines():
             raise ValueError(f"Expected {command} in {job}")
-        if re.search(r"^    (?:needs|continue-on-error)\s*:", body, re.M):
+        if (re.search(r"^    (?:needs|continue-on-error)\s*:", body, re.M)
+                or re.search(r"^      (?:- |  )(?:if|continue-on-error)\s*:", body, re.M)
+                or body.count("    if: >-") != 1):
             raise ValueError(f"Expected independent {job}")
 
 
@@ -117,8 +124,19 @@ def scan():
         return execute(str(stage / "compliance/scan.py"))
 
 
+def inventory():
+    try:
+        check_map()
+    except (OSError, ValueError, SyntaxError) as exc:
+        return {"status": "failed", "reason": type(exc).__name__}
+    return {"status": "pass", "code": 0}
+
+
 def collect(goal, sha, record=None):
+    if record is not None and goal != "interface":
+        raise ValueError("Report input requires interface goal")
     checks = {
+        "inventory": inventory,
         "profile": lambda: execute("ux/check.py"),
         "cloud": lambda: execute("scripts/cloud_check.py"),
         "compliance": lambda: execute("-m", "unittest", "discover", "-s", "compliance"),
@@ -161,7 +179,8 @@ def gaps(report, sha, goal):
         row = rows[key]
         if key == "scanner" and goal != "interface" and (row.get("status"), row.get("code")) == ("warning", 10):
             continue
-        if key == "observations" or row.get("status") != "pass" or row.get("code") != 0:
+        if (key == "observations" or row.get("status") != "pass"
+                or type(row.get("code")) is not int or row["code"] != 0):
             missing.append(key)
     return missing
 
@@ -176,6 +195,7 @@ def review(report, decision, sha):
         return isinstance(value, str) and bool(value.strip())
 
     goal = report["goal"]
+    check_map()
     need(goal in GOALS and decision["goal"] == goal and decision["sha"] == report["sha"] == sha, "scope")
     need(set(report["checks"]) == set(decision["coverage"]) == set(MAP), "coverage")
     digest = hashlib.sha256(json.dumps(report, sort_keys=True).encode()).hexdigest()
@@ -187,6 +207,10 @@ def review(report, decision, sha):
          and decision["clean_context"] is True and decision["verdict"] == "approve", "independence")
     for key, row in report["checks"].items():
         item = decision["coverage"][key]
+        if key in AUTO or (key == "source" and goal != "local"):
+            need(row["status"] in {"pass", "warning", "failed", "blocked"}, key)
+        elif key != "record" or goal != "interface":
+            need(row["status"] == "not_run", key)
         need((row["path"], row["owner"]) == MAP[key], key)
         need(item["status"] == row["status"] and filled(item["basis"]), key)
     need(decision["open"] == gaps(report, sha, goal), "open checks")
@@ -207,7 +231,8 @@ def main():
     parser.add_argument("--review", type=Path)
     parser.add_argument("--report", type=Path)
     args = parser.parse_args()
-    check_map()
+    if args.record and args.goal != "interface":
+        parser.error("--record requires interface")
     sha = revision()
     if args.review or args.report:
         if not (args.review and args.report) or args.record:
