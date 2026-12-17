@@ -1,5 +1,6 @@
 """Run from the base revision in a PR. Never load modules or execute files from the PR."""
 import hashlib
+import http.client
 import json
 import os
 import re
@@ -35,21 +36,44 @@ def get_comment(ref):
         return json.load(result)
 
 
+class HistoryError(ValueError):
+    """Only fixed, non-sensitive failure codes reach the Actions log."""
+
+
 def no_force_push(number):
+    # totalCount can include unrelated items. A single filtered node is fatal.
     query = """query($number:Int!) {
       repository(owner:"azagreev",name:"oma-kodi") {
         pullRequest(number:$number) {
-          timelineItems(first:1,itemTypes:[HEAD_REF_FORCE_PUSHED_EVENT,HEAD_REF_DELETED_EVENT]) { totalCount }
+          timelineItems(first:1,itemTypes:[HEAD_REF_FORCE_PUSHED_EVENT,HEAD_REF_DELETED_EVENT]) {
+            nodes { __typename }
+            pageInfo { hasNextPage }
+          }
         }
       }
     }"""
     data = json.dumps({"query":query,"variables":{"number":number}}).encode()
     req = urllib.request.Request("https://api.github.com/graphql", data=data,
         headers={"Authorization":"Bearer "+os.environ["GH_TOKEN"],"Content-Type":"application/json"})
-    with urllib.request.urlopen(req,timeout=15) as result:
-        body = json.load(result)
-    require(not body.get("errors"))
-    require(body["data"]["repository"]["pullRequest"]["timelineItems"]["totalCount"] == 0)
+    try:
+        with urllib.request.urlopen(req,timeout=15) as result:
+            body = json.load(result)
+    except (OSError, ValueError, http.client.HTTPException):
+        raise HistoryError("history API unavailable or invalid JSON") from None
+    if not isinstance(body, dict) or body.get("errors", []) != []:
+        raise HistoryError("history API error")
+    try:
+        timeline = body["data"]["repository"]["pullRequest"]["timelineItems"]
+        nodes = timeline["nodes"]
+        more = timeline["pageInfo"]["hasNextPage"]
+    except (KeyError, TypeError):
+        raise HistoryError("incomplete history response") from None
+    if not isinstance(nodes, list) or type(more) is not bool:
+        raise HistoryError("invalid history response")
+    if nodes:
+        raise HistoryError("branch deletion, force push or unexpected filtered node")
+    if more:
+        raise HistoryError("incomplete history response")
 
 
 def append_only(old, new, model_changed):
@@ -183,5 +207,7 @@ def main():
 if __name__ == "__main__":
     try:
         main()
+    except HistoryError as exc:
+        sys.exit("PR verification failed: " + str(exc))
     except Exception:
         sys.exit("PR verification failed. Check scope, previous head and owner decision.")
