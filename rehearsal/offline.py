@@ -148,3 +148,24 @@ def run_bath(packet):
     """Simulate Red-02 and include converted request sizes and unused input bytes."""
     metrics, sizes = _run(packet, "red-02", BATH_FINDING, "normal")
     return {**metrics, "sizes": sizes, "remaining": api.TOTAL_INPUT - metrics["bytes"]}
+
+
+def inspect_wire(raw, *, calls=0, used=0):
+    """Account for one known request without opening a socket or running OCR."""
+    if (type(raw) is not bytes or type(calls) is not int or type(used) is not int
+            or not 0 <= calls <= api.MAX_CALLS or not 0 <= used <= api.TOTAL_INPUT):
+        raise ValueError("invalid wire accounting input")
+    counter = _Counter()
+    counter.calls, counter.size = calls, used
+    status, outbound = "fits", None
+    try:
+        outbound = counter.account(raw)
+    except api.Limit as exc:
+        status = str(exc)
+        if status == "total":
+            outbound = _Counter().account(raw)
+    return {
+        "status": status, "raw_bytes": len(raw), "outbound_bytes": outbound,
+        "requests_used": calls, "request_limit": api.MAX_CALLS,
+        "per_request_bytes": api.MAX_INPUT, "remaining_bytes": api.TOTAL_INPUT - used,
+    }
