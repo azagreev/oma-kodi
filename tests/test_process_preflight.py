@@ -64,4 +64,3 @@ class ProcessPreflightTests(unittest.TestCase):
                 offline.inspect_wire(b"{}", **counters)
         with self.assertRaises(ValueError):
             offline.inspect_wire(b"{}")
-
